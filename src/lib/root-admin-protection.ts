@@ -47,7 +47,7 @@ export function ensureRootAdminPermissions(user: any): any {
   if (isRootAdmin(user)) {
     return {
       ...user,
-      role: 'ADMIN',
+      role: 'مدير',
       isActive: true,
       permissions: ['all'] // صلاحيات كاملة
     };

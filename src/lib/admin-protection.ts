@@ -2,14 +2,15 @@
 // هذا الملف يضمن عدم التلاعب بالمستخدم الآدمن
 
 import { db } from './db';
+import { hashPassword } from './password-manager';
 
 // بيانات المستخدم الآدمن الرئيسي (غير قابلة للتغيير)
 export const ROOT_ADMIN = {
   id: 'admin-root-permanent',
   username: 'فقار',
-  password: '123456',
+  password: process.env.ROOT_ADMIN_PASSWORD || 'CHANGE_THIS_DEFAULT_PASSWORD',
   name: 'الآدمن الرئيسي',
-  role: 'ADMIN',
+  role: 'مدير',
   isActive: true
 } as const;
 
@@ -28,10 +29,14 @@ export async function protectRootAdmin() {
 
     // إذا لم يوجد، أنشئه فوراً
     if (!adminUser) {
+      // ensure password is hashed before storing
+      const hashed = await hashPassword(String(ROOT_ADMIN.password));
       await db.user.create({
-        data: ROOT_ADMIN
+        data: { ...ROOT_ADMIN, password: hashed }
       });
-      console.log('🔒 تم إعادة إنشاء المستخدم الآدمن الرئيسي');
+      if (process.env.NODE_ENV === 'development') {
+        console.log('🔒 تم إعادة إنشاء المستخدم الآدمن الرئيسي');
+      }
       return;
     }
 
@@ -50,7 +55,10 @@ export async function protectRootAdmin() {
     }
 
     if (adminUser.password !== ROOT_ADMIN.password) {
-      updateData.password = ROOT_ADMIN.password;
+      // If the configured ROOT_ADMIN.password is not hashed, hash it before updating
+      const candidate = String(ROOT_ADMIN.password);
+      const hashed = candidate.startsWith('$2') ? candidate : await hashPassword(candidate);
+      updateData.password = hashed;
       needsUpdate = true;
     }
 
@@ -60,11 +68,17 @@ export async function protectRootAdmin() {
         where: { username: ROOT_ADMIN.username },
         data: updateData
       });
-      console.log('🔒 تم تصحيح بيانات المستخدم الآدمن الرئيسي');
+      if (process.env.NODE_ENV === 'development') {
+        console.log('🔒 تم تصحيح بيانات المستخدم الآدمن الرئيسي');
+      }
     }
 
   } catch (error) {
-    console.error('❌ خطأ في حماية المستخدم الآدمن:', error);
+    if (process.env.NODE_ENV === 'development') {
+      console.error('❌ خطأ في حماية المستخدم الآدمن:', error);
+    } else {
+      console.error('❌ خطأ في حماية المستخدم الآدمن');
+    }
   }
 }
 

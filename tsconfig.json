@@ -6,6 +6,10 @@
       "dom.iterable",
       "esnext"
     ],
+    "types": [
+      "node",
+      "tailwindcss"
+    ],
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,
@@ -14,10 +18,13 @@
     "esModuleInterop": true,
     "module": "esnext",
     "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
     "jsx": "preserve",
+    "allowSyntheticDefaultImports": true,
     "incremental": true,
+    "baseUrl": ".",
     "plugins": [
       {
         "name": "next"
@@ -33,15 +40,19 @@
     "**/*.ts",
     "**/*.tsx",
     "next-env.d.ts",
-    ".next/types/**/*.ts"
+    ".next/types/**/*.ts",
+    "src/app/api/leaders/stats/route.ts"
   ],
   "exclude": [
     "node_modules",
     ".next/**",
+    "backups/**",
+    "temp-current-backup-*/**",
+    "temp_extract/**",
+    "temp_logs/**",
     "src/app/api/reports/**",
     "src/app/api/posts/**",
     "src/app/api/messages/**",
-    "src/app/api/leaders/**",
     "src/app/api/telegram/**",
     "src/app/api/setup/**",
     "src/app/api/join-requests/**",

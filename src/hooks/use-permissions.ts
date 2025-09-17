@@ -7,16 +7,15 @@ export function usePermissions() {
 
   const hasPermission = (permission: string): boolean => {
     if (!user) return false;
-    if (user.role === 'ADMIN') return true;
-    
-    // TODO: Implement permission checking logic based on user role
-    // This should check user.roleRel.permissions when available
-    return false;
+  if (user.role === 'مدير') return true; // مدير always has all permissions
+
+    // Check if the user has the specific permission
+    return user.permissions.includes(permission);
   };
 
   const hasRole = (role: string): boolean => {
     if (!user) return false;
-    return user.role === role || user.role === 'ADMIN';
+  return user.role === role || user.role === 'مدير';
   };
 
   const hasAnyPermission = (permissions: string[]): boolean => {
@@ -34,7 +33,7 @@ export function usePermissions() {
     hasAnyPermission,
     hasAllPermissions,
     userRole: user?.role,
-    isAdmin: user?.role === 'ADMIN',
+  isAdmin: user?.role === 'مدير',
     isAuthenticated: !!user,
     loading: false, // إضافة loading property
   };

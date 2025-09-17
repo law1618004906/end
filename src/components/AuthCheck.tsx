@@ -1,50 +1,41 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
+import { useAuth } from '@/hooks/use-auth';
 
 interface AuthCheckProps {
   children: React.ReactNode;
 }
 
 export default function AuthCheck({ children }: AuthCheckProps) {
-  const [loading, setLoading] = useState(true);
-  const [authenticated, setAuthenticated] = useState(false);
+  const { user, loading, isAuthenticated, refreshUser } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
+  // الصفحات التي لا تتطلب التحقق من المصادقة
+  const publicPages = ['/login', '/register', '/forgot-password', '/reset-password', '/verify'];
+  const isPublicPage = publicPages.includes(pathname || '') || (pathname || '').startsWith('/public/');
+
   useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        // إذا كان في صفحة تسجيل الدخول، لا تحقق
-        if (pathname === '/login') {
-          setLoading(false);
-          return;
-        }
+    if (loading) return;
 
-        const response = await fetch('/api/auth/check');
-        const data = await response.json();
-        
-        if (data.authenticated) {
-          setAuthenticated(true);
-        } else {
-          router.push('/login');
-          return;
-        }
-      } catch (error) {
-        console.error('Auth check error:', error);
-        router.push('/login');
-        return;
-      } finally {
-        setLoading(false);
+    if (isPublicPage) {
+      // إذا كان المستخدم مصادقًا عليه ويحاول الوصول إلى صفحة عامة، أعد توجيهه إلى الصفحة الرئيسية
+      if (isAuthenticated) {
+        router.push('/');
       }
-    };
+      return;
+    }
 
-    checkAuth();
-  }, [pathname, router]);
+    // إذا لم يكن المستخدم مصادقًا عليه ويحاول الوصول إلى صفحة خاصة، أعد توجيهه إلى صفحة تسجيل الدخول
+    if (!isAuthenticated) {
+      router.push('/login');
+    }
+  }, [loading, isAuthenticated, isPublicPage, router, refreshUser]);
 
   // إذا كان في صفحة تسجيل الدخول، اعرض المحتوى مباشرة
-  if (pathname === '/login') {
+  if (isPublicPage) {
     return <>{children}</>;
   }
 
@@ -61,7 +52,7 @@ export default function AuthCheck({ children }: AuthCheckProps) {
   }
 
   // إذا كان مصادق عليه، اعرض المحتوى
-  if (authenticated) {
+  if (isAuthenticated) {
     return <>{children}</>;
   }
 

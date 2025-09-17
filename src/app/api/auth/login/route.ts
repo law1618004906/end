@@ -7,8 +7,13 @@ import { checkRateLimit, resetRateLimit } from '@/lib/rate-limit';
 import { authenticateUser, generateToken } from '@/lib/auth';
 
 const loginSchema = z.object({
-  username: z.string().min(1, 'اسم المستخدم مطلوب'),
-  password: z.string().min(1, 'كلمة السر مطلوبة'),
+  username: z.string()
+    .min(1, 'اسم المستخدم مطلوب')
+    .max(50, 'اسم المستخدم طويل جداً')
+    .regex(/^[a-zA-Z0-9_\-\.\u0600-\u06FF]+$/, 'اسم المستخدم يحتوي على أحرف غير مسموحة'),
+  password: z.string()
+    .min(6, 'كلمة المرور يجب أن تكون 6 أحرف على الأقل')
+    .max(100, 'كلمة المرور طويلة جداً'),
 });
 
 export async function POST(request: NextRequest) {
@@ -48,7 +53,8 @@ export async function POST(request: NextRequest) {
     const token = generateToken({
       userId: user.id,
       username: user.username,
-      role: user.role || 'ADMIN',
+      role: user.role,
+      permissions: user.permissions, // إضافة الأذونات
     });
 
     // أنشئ الاستجابة ثم عيّن كوكي الجلسة (__Host-session) + كوكي CSRF
@@ -59,7 +65,8 @@ export async function POST(request: NextRequest) {
         id: user.id,
         username: user.username,
         name: user.name,
-        role: user.role || 'ADMIN',
+        role: user.role,
+        permissions: user.permissions, // إضافة الأذونات
       },
     });
 

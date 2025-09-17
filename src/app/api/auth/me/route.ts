@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
         id: user.id,
         username: user.username,
         name: user.name,
-        role: user.role || 'ADMIN',
+        role: user.role || 'مدير',
       },
     });
   } catch (error) {

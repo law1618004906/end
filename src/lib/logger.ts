@@ -4,17 +4,37 @@ import { format } from 'date-fns';
 
 // Azure Application Insights للخادم
 let appInsights: any = null;
-if (typeof window === 'undefined' && process.env.APPINSIGHTS_INSTRUMENTATIONKEY) {
-  try {
-    import('applicationinsights').then((ai) => {
-      appInsights = ai;
+// ملاحظة: لتفادي أخطاء الحِزم أثناء التطوير، نفعل التهيئة فقط في الإنتاج
+// ونستخدم import ديناميكي عبر eval لمنع التتبّع الساكن للموديولات الاختيارية.
+/*
+// TODO: إصلاح مشكلة ansi-color legacy octal escape في applicationinsights
+// الحل المؤقت: تعطيل applicationinsights حتى يتم حل مشكلة المكتبة
+if (
+  typeof window === 'undefined' &&
+  process.env.NODE_ENV === 'production' &&
+  process.env.APPINSIGHTS_INSTRUMENTATIONKEY
+) {
+    try {
+      // استخدام import ديناميكي آمن بدلاً من Function constructor
+      const appInsightsModule = await import('applicationinsights');
+      appInsights = appInsightsModule;
       appInsights.setup(process.env.APPINSIGHTS_INSTRUMENTATIONKEY).start();
       console.log('✅ Azure Application Insights (Server) initialized');
-    });
-  } catch (error) {
-    console.warn('⚠️ Azure Application Insights (Server) initialization failed:', error);
-  }
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      console.warn('⚠️ Azure Application Insights (Server) dynamic import failed, using console logging:', errorMessage);
+      // Fallback to console logging
+      appInsights = {
+        trackTrace: (message: string) => console.log(`[AppInsights] ${message}`),
+        trackException: (error: any) => console.error(`[AppInsights Error]`, error),
+        trackEvent: (name: string, properties?: any) => console.log(`[AppInsights Event] ${name}`, properties)
+      };
+    }
+} else {
+  console.log('ℹ️ Azure Application Insights (Server) not configured or not in production');
 }
+*/
+console.log('ℹ️ Azure Application Insights (Server) disabled temporarily due to ansi-color compatibility issue');
 
 export interface LogEntry {
   timestamp: string;
@@ -61,6 +81,25 @@ class Logger {
     }
     
     return baseLog;
+  }
+
+  // دالة لتنظيف البيانات الحساسة
+  private sanitizeSensitiveData(data: any): any {
+    if (!data) return data;
+    
+    const sensitiveKeys = ['password', 'token', 'secret', 'key', 'api_key', 'apikey', 'jwt', 'session'];
+    
+    if (typeof data === 'object') {
+      const sanitized = { ...data };
+      for (const key of sensitiveKeys) {
+        if (key in sanitized) {
+          sanitized[key] = '[REDACTED]';
+        }
+      }
+      return sanitized;
+    }
+    
+    return data;
   }
 
   private writeToFile(entry: LogEntry) {
@@ -112,10 +151,12 @@ class Logger {
       name: error.name
     } : error;
     
-    const entry = this.createLogEntry('error', message, errorData, metadata);
+    // تنظيف البيانات الحساسة قبل التسجيل
+    const sanitizedData = this.sanitizeSensitiveData(errorData);
+    const entry = this.createLogEntry('error', message, sanitizedData, metadata);
     this.writeToFile(entry);
     
-    console.error(`❌ ${message}`, errorData || '');
+    console.error(`❌ ${message}`, sanitizedData || '');
   }
 
   debug(message: string, data?: any, metadata?: { userId?: string; ip?: string }) {
@@ -208,9 +249,28 @@ class Logger {
 // Singleton instance
 const logger = new Logger();
 
-// تنظيف تلقائي كل يوم
-setInterval(() => {
-  logger.cleanOldLogs();
-}, 24 * 60 * 60 * 1000);
+// تصدير logger آمن للاستخدام في جميع أنحاء التطبيق
+export const safeLogger = {
+  info: (message: string, ...args: any[]) => {
+    logger.info(message, args.length > 0 ? logger['sanitizeSensitiveData'](args[0]) : undefined);
+  },
+  warn: (message: string, ...args: any[]) => {
+    logger.warn(message, args.length > 0 ? logger['sanitizeSensitiveData'](args[0]) : undefined);
+  },
+  error: (message: string, error?: any) => {
+    logger.error(message, error);
+  },
+  debug: (message: string, ...args: any[]) => {
+    logger.debug(message, args.length > 0 ? logger['sanitizeSensitiveData'](args[0]) : undefined);
+  }
+};
 
 export default logger;
+
+// Expose a function to start periodic maintenance so importing this module
+// does not create background timers during build/prerender.
+export function startLoggerMaintenance() {
+  setInterval(() => {
+    logger.cleanOldLogs();
+  }, 24 * 60 * 60 * 1000);
+}

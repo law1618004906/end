@@ -17,7 +17,8 @@ docker-compose -f docker-compose.azure.yml down || true
 
 # إنشاء المجلدات المطلوبة
 echo "📁 إنشاء المجلدات المطلوبة..."
-mkdir -p ./data ./logs ./backups
+mkdir -p ./data ./logs ./backups ./uploads
+chmod 755 ./uploads || true
 
 # تشغيل التطبيق
 echo "🔄 تشغيل التطبيق..."
@@ -47,7 +48,7 @@ done
 
 # إعداد قاعدة البيانات
 echo "🗄️ إعداد قاعدة البيانات..."
-docker-compose -f docker-compose.azure.yml exec -T app npx prisma db push || true
+docker-compose -f docker-compose.azure.yml exec -T admin-app npx prisma db push || true
 
 # إنشاء المستخدم المدير
 echo "👤 إنشاء المستخدم المدير..."

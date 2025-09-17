@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth, requirePermission } from '@/lib/middleware';
 import { db } from '@/lib/db';
+import { toPlainNumber } from '../../../lib/serialize';
 
 // Generate campaign summary report
 export async function POST(request: NextRequest) {
@@ -137,13 +138,13 @@ export async function POST(request: NextRequest) {
         },
       });
 
-      return NextResponse.json({
+      return NextResponse.json(toPlainNumber({
         success: true,
         data: {
           report,
           reportData,
         },
-      });
+      }));
     } catch (error) {
       console.error('Generate report error:', error);
       return NextResponse.json(
@@ -193,7 +194,7 @@ export async function GET(request: NextRequest) {
         db.report.count({ where }),
       ]);
 
-      return NextResponse.json({
+      return NextResponse.json(toPlainNumber({
         success: true,
         data: {
           reports,
@@ -204,7 +205,7 @@ export async function GET(request: NextRequest) {
             pages: Math.ceil(total / limit),
           },
         },
-      });
+      }));
     } catch (error) {
       console.error('Get reports error:', error);
       return NextResponse.json(

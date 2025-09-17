@@ -1,0 +1,93 @@
+/* Responsive button styles */
+.responsive-btn {
+  padding: 8px 16px;
+  min-height: 40px;
+  transition: all 0.2s ease;
+  border-radius: 6px;
+  font-weight: 500;
+  border: 1px solid transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.responsive-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.responsive-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+}
+
+/* Primary button */
+.responsive-btn-primary {
+  background-color: #3b82f6;
+  color: white;
+}
+
+.responsive-btn-primary:hover {
+  background-color: #2563eb;
+}
+
+/* Secondary button */
+.responsive-btn-secondary {
+  background-color: transparent;
+  color: #6b7280;
+  border-color: #d1d5db;
+}
+
+.responsive-btn-secondary:hover {
+  background-color: #f9fafb;
+  border-color: #9ca3af;
+}
+
+/* Danger button */
+.responsive-btn-danger {
+  background-color: #ef4444;
+  color: white;
+}
+
+.responsive-btn-danger:hover {
+  background-color: #dc2626;
+}
+
+/* Mobile responsive adjustments */
+@media (max-width: 768px) {
+  .responsive-btn {
+    min-height: 44px;
+    font-size: 16px;
+    padding: 12px 20px;
+  }
+  
+  .responsive-btn-sm {
+    min-height: 40px;
+    font-size: 14px;
+    padding: 8px 16px;
+  }
+  
+  .responsive-btn-lg {
+    min-height: 52px;
+    font-size: 18px;
+    padding: 16px 24px;
+  }
+}
+
+/* RTL support */
+[dir="rtl"] .responsive-btn {
+  direction: rtl;
+}
+
+/* Dark mode support */
+.dark .responsive-btn-secondary {
+  color: #9ca3af;
+  border-color: #374151;
+}
+
+.dark .responsive-btn-secondary:hover {
+  background-color: #1f2937;
+  border-color: #6b7280;
+}

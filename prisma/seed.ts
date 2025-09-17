@@ -1,96 +1,38 @@
 import { PrismaClient } from '@prisma/client';
 import crypto from 'crypto';
-import bcrypt from 'bcrypt';
+import { hashPassword } from '../src/lib/password-manager';
 const db = new PrismaClient();
 
-// استبدال hashPassword مؤقتاً في سكربت الـ seed بوظيفة تولّد هاش SHA256 بسيط (غير مخصص للإنتاج)
-async function hashPassword(password: string) {
-  return crypto.createHash('sha256').update(password).digest('hex');
-}
-
 async function seed() {
-  console.log('Seeding database...');
+  if (process.env.NODE_ENV === 'development') {
+    console.log('Seeding (simplified) ...');
+  }
 
-  // 1) Ensure base roles exist
-  const roles = [
-    { 
-      name: 'ADMIN', 
-      nameAr: 'مدير النظام', 
-      permissions: JSON.stringify([
-        'all',
-        'individuals.read',
-        'individuals.write', 
-        'individuals.delete',
-        'leaders.read',
-        'leaders.write',
-        'leaders.delete',
-        'posts.read',
-        'posts.write',
-        'posts.delete',
-        'messages.read',
-        'messages.write',
-        'messages.delete',
-        'users.read',
-        'users.write',
-        'users.delete',
-        'roles.read',
-        'roles.write',
-        'roles.delete',
-        'reports.read',
-        'backup.read',
-        'setup.write'
-      ])
-    },
-    { 
-      name: 'USER', 
-      nameAr: 'مستخدم عادي', 
-      permissions: JSON.stringify([
-        'individuals.read',
-        'leaders.read',
-        'posts.read'
-      ])
-    },
+  // إنشاء مستخدم admin افتراضي إن لم يوجد (باستخدام username فقط)
+  const adminUsers = [
+    { username: 'admin', password: process.env.DEFAULT_ADMIN_PASSWORD || 'CHANGE_THIS_DEFAULT_PASSWORD', name: 'مدير النظام' },
+    { username: 'فقار', password: process.env.ROOT_ADMIN_PASSWORD || 'CHANGE_THIS_DEFAULT_PASSWORD', name: 'فقار' },
   ];
 
-  for (const r of roles) {
-    await db.role.upsert({
-      where: { name: r.name },
-      update: { nameAr: r.nameAr, permissions: r.permissions },
-      create: { name: r.name, nameAr: r.nameAr, permissions: r.permissions },
-    });
-  }
-
-  const adminRole = await db.role.findUnique({ where: { name: 'ADMIN' } });
-  const userRole = await db.role.findUnique({ where: { name: 'USER' } });
-
-  // إنشاء مستخدم admin افتراضي إذا لم يكن موجوداً
-  const adminEmail = 'admin@hamidawi.com';
-  const adminPassword = 'admin123';
-  const adminExists = await db.user.findUnique({ where: { email: adminEmail } });
-  if (!adminExists) {
-    const hashed = await bcrypt.hash(adminPassword, 10);
-    await db.user.create({
-      data: {
-        email: adminEmail,
-        password: hashed,
-        name: 'مدير النظام',
-        username: 'admin',
-        role: 'ADMIN', // legacy text for backward compatibility
-        roleId: adminRole?.id ?? null,
-      },
-    });
-    console.log('Admin user created:', adminEmail);
-  } else {
-    console.log('Admin user already exists:', adminEmail);
-  }
-
-  // 2) Map existing users' legacy text role to roleId
-  const allUsers = await db.user.findMany();
-  for (const u of allUsers) {
-    // Decide target roleId
-    const targetRoleId = (u.role === 'ADMIN' ? adminRole?.id : userRole?.id) ?? userRole?.id ?? null;
-    if (u.roleId !== targetRoleId) {
-      await db.user.update({ where: { id: u.id }, data: { roleId: targetRoleId } });
+  for (const adminData of adminUsers) {
+    const existingAdmin = await db.user.findUnique({ where: { username: adminData.username } });
+    if (!existingAdmin) {
+      const hashed = await hashPassword(adminData.password);
+      await db.user.create({
+        data: {
+          id: crypto.randomUUID(),
+          username: adminData.username,
+          password: hashed,
+          name: adminData.name,
+          role: adminData.username === 'فقار' ? 'الجذر' : 'مدير', // assign الجذر to 'فقار'
+          isActive: true,
+        }
+      });
+      console.log(`✅ Admin user created (username=${adminData.username} / password=HIDDEN)`);
+    } else {
+      if (process.env.NODE_ENV === 'development') {
+        console.log(`ℹ️ Admin user already exists: ${adminData.username}`);
+      }
     }
   }
 
@@ -114,31 +56,46 @@ async function seed() {
       station_number: 'محطة 303',
       votes_count: 75,
     },
+    {
+      full_name: 'الفقار',
+      residence: 'بغداد',
+      phone: '+9645555555555',
+      workplace: 'مجتمع محلي',
+      center_info: 'مركز الفقار',
+      station_number: 'محطة 505',
+      votes_count: 5,
+    },
   ];
 
   // upsert للقادة عبر full_name كمعرّف منطقي مؤقت (SQLite لا يفرض uniqueness هنا، لكن للاختبار نستخدم where by full_name)
   for (const l of leadersData) {
-    await db.leaders.upsert({
-      where: { id: 1 }, // سنستخدم حيلة: نحاول على id ثابت ثم نُنشئ إن لم يوجد. لتفادي تعارض، سنحوّل هذا إلى createMany إذا لزم.
-      update: {
-        full_name: l.full_name,
-        residence: l.residence,
-        phone: l.phone,
-        workplace: l.workplace,
-        center_info: l.center_info,
-        station_number: l.station_number,
-        votes_count: l.votes_count ?? 0,
-      },
-      create: {
-        full_name: l.full_name,
-        residence: l.residence,
-        phone: l.phone,
-        workplace: l.workplace,
-        center_info: l.center_info,
-        station_number: l.station_number,
-        votes_count: l.votes_count ?? 0,
-      },
-    });
+    // حاول إيجاد قائد بنفس الاسم الكامل ثم حدثه أو أنشئه
+    const existingLeader = await db.leaders.findFirst({ where: { full_name: l.full_name } });
+    if (existingLeader) {
+      await db.leaders.update({
+        where: { id: existingLeader.id },
+        data: {
+          residence: l.residence,
+          phone: l.phone,
+          workplace: l.workplace,
+          center_info: l.center_info,
+          station_number: l.station_number,
+          votes_count: l.votes_count ?? 0,
+        },
+      });
+    } else {
+      await db.leaders.create({
+        data: {
+          full_name: l.full_name,
+          residence: l.residence,
+          phone: l.phone,
+          workplace: l.workplace,
+          center_info: l.center_info,
+          station_number: l.station_number,
+          votes_count: l.votes_count ?? 0,
+        },
+      });
+    }
   }
 
   // عينات لجدول الأفراد persons
@@ -163,6 +120,16 @@ async function seed() {
       station_number: 'محطة 404',
       votes_count: 10,
     },
+    {
+      leader_name: 'الفقار',
+      full_name: 'فرد تجريبي الفقار',
+      residence: 'بغداد',
+      phone: '+9646666666666',
+      workplace: 'قطاع خاص',
+      center_info: 'مركز الفقار فرعي',
+      station_number: 'محطة 506',
+      votes_count: 2,
+    },
   ];
 
   // لإدراج أو تحديث الأفراد، سنستخدم upsert لكل عنصر لتفادي التكرارات
@@ -176,6 +143,13 @@ async function seed() {
       },
     });
 
+    // الحصول على leader_id إذا وجد القائد
+    let leaderId: number | null = null;
+    if (p.leader_name) {
+      const leader = await db.leaders.findFirst({ where: { full_name: p.leader_name } });
+      leaderId = leader?.id ?? null;
+    }
+
     if (existing) {
       await db.persons.update({
         where: { id: existing.id },
@@ -186,12 +160,14 @@ async function seed() {
           center_info: p.center_info,
           station_number: p.station_number,
           votes_count: p.votes_count ?? 0,
+          leader_id: leaderId,
         },
       });
     } else {
       await db.persons.create({
         data: {
           leader_name: p.leader_name,
+          leader_id: leaderId,
           full_name: p.full_name,
           residence: p.residence,
           phone: p.phone,
@@ -204,11 +180,17 @@ async function seed() {
     }
   }
 
-  console.log('Database seeded successfully!');
+  if (process.env.NODE_ENV === 'development') {
+    console.log('✅ Database seeded successfully!');
+  }
 }
 
 seed()
   .catch((e) => {
-    console.error(e);
+    if (process.env.NODE_ENV === 'development') {
+      console.error(e);
+    } else {
+      console.error('Database seeding failed');
+    }
     process.exit(1);
   })

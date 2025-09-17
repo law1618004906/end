@@ -27,6 +27,34 @@ async function createCustomServer() {
 
     // Create HTTP server that will handle both Next.js and Socket.IO
     const server = createServer((req, res) => {
+      // استخدام خدمة معالجة الكوكيز لمعالجة مشاكل SameSite
+      if (dev) {
+        const { sanitizeCookieHeaders } = require('./src/lib/cookies');
+        const origSetHeader = (res as any).setHeader.bind(res);
+
+        (res as any).setHeader = (name: any, value: any) => {
+          try {
+            // معالجة رؤوس Set-Cookie فقط
+            if (String(name).toLowerCase() === 'set-cookie') {
+              const proto = (req.headers['x-forwarded-proto'] as string) || 
+                           (req.socket && (req.socket as any).encrypted ? 'https' : 'http');
+              const isEncrypted = proto === 'https';
+
+              // Instead of calling sanitizeCookieHeaders which mutates res and calls setHeader,
+              // compute sanitized cookie strings and set them once via origSetHeader to avoid recursion.
+              const { sanitizeCookieValue } = require('./src/lib/cookies');
+              const sanitized = sanitizeCookieValue(value, isEncrypted);
+              return origSetHeader(name, sanitized);
+            }
+          } catch (e) {
+            if (process.env.NODE_ENV === 'development') {
+              console.error('[Cookie Handler] Error processing cookies', e);
+            }
+          }
+          return origSetHeader(name, value);
+        };
+      }
+
       // Skip socket.io requests from Next.js handler
       if (req.url?.startsWith('/api/socketio')) {
         return;
@@ -43,16 +71,22 @@ async function createCustomServer() {
       }
     });
 
-    setupSocket(io);
+    setupSocket(io as any);
 
     // Start the server
     server.listen(currentPort, hostname, () => {
-      console.log(`> Ready on http://${hostname}:${currentPort}`);
-      console.log(`> Socket.IO server running at ws://${hostname}:${currentPort}/api/socketio`);
+      if (process.env.NODE_ENV === 'development') {
+        console.log(`> Ready on http://${hostname}:${currentPort}`);
+        console.log(`> Socket.IO server running at ws://${hostname}:${currentPort}/api/socketio`);
+      }
     });
 
   } catch (err) {
-    console.error('Server startup error:', err);
+    if (process.env.NODE_ENV === 'development') {
+      console.error('Server startup error:', err);
+    } else {
+      console.error('Server startup error occurred');
+    }
     process.exit(1);
   }
 }

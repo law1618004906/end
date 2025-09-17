@@ -5,10 +5,10 @@ export function generateCsrfToken(): string {
   return crypto.randomBytes(32).toString('hex');
 }
 
-export function setCsrfCookie(response: NextResponse, token: string, secure: boolean = false) {
+export function setCsrfCookie(response: NextResponse, token: string, secure: boolean = process.env.NODE_ENV === 'production') {
   response.cookies.set('csrf-token', token, {
-    httpOnly: false, // يجب أن يكون قابل للقراءة من JS للإرسال في الهيدر
-    sameSite: 'lax',
+    httpOnly: true, // ✅ محمي من JavaScript
+    sameSite: 'strict', // ✅ حماية أفضل من CSRF
     secure,
     path: '/',
     maxAge: 60 * 60 * 24 * 7, // 7 أيام

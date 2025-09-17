@@ -1,0 +1,41 @@
+/* preload-fonts.css */
+/* تحسين تحميل الخطوط لمنع وميض المحتوى غير المنسق (FOUC) */
+
+/* استيراد الخطوط المحلية */
+@import url('./fonts/local-fonts.css');
+
+/* تعريف متغير CSS لتتبع حالة تحميل الخطوط */
+:root {
+  --fonts-loaded: 0;
+}
+
+html.fonts-loaded {
+  --fonts-loaded: 1;
+}
+
+/* تخفي المحتوى لفترة قصيرة جداً لمنع وميض المحتوى غير المنسق */
+html:not(.fonts-loaded):not(.fonts-timeout) body {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* إظهار المحتوى بعد تحميل الخطوط أو بعد انتهاء مهلة الانتظار */
+html.fonts-loaded body,
+html.fonts-timeout body {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.1s ease-in-out;
+}
+
+/* دعم ظهور المحتوى عند إضافة فئة fonts-visibility-visible */
+html.fonts-visibility-visible body,
+html.fonts-loaded body,
+html.fonts-timeout body {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* عند فتح مودال نمنع التمرير عبر فئة */
+.modal-open {
+  overflow: hidden !important;
+}

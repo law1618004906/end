@@ -1,7 +1,10 @@
-'use client'
+"use client"
 
-import { useState, useEffect } from 'react';
+export const dynamic = 'force-dynamic'
+
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import { debounce } from 'lodash';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -19,6 +22,24 @@ export default function LoginPage() {
   const router = useRouter();
   const { login, user, loading } = useAuth();
   const [redirected, setRedirected] = useState(false);
+
+  const debouncedLogin = useCallback(
+    debounce(async (username, password) => {
+      try {
+        const success = await login(username, password);
+        if (success) {
+          router.push('/');
+        } else {
+          setError('بيانات الدخول غير صحيحة');
+        }
+      } catch (error) {
+        setError('حدث خطأ أثناء تسجيل الدخول');
+      } finally {
+        setIsLoading(false);
+      }
+    }, 1000),
+    [login, router]
+  );
 
   // إذا كان المستخدم مسجل دخول بالفعل، وجهه للصفحة الرئيسية
   useEffect(() => {
@@ -42,21 +63,10 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLoading) return;
     setIsLoading(true);
     setError('');
-
-    try {
-      const success = await login(username, password);
-      if (success) {
-        router.push('/');
-      } else {
-        setError('بيانات الدخول غير صحيحة');
-      }
-    } catch (error) {
-      setError('حدث خطأ أثناء تسجيل الدخول');
-    } finally {
-      setIsLoading(false);
-    }
+    debouncedLogin(username, password);
   };
 
   return (

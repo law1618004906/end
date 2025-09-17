@@ -1,0 +1,4 @@
+Testing GET /
+GET result: { error: 'timeout' }
+Testing POST /api/auth/login
+POST result: { error: 'timeout' }

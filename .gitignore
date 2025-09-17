@@ -55,6 +55,7 @@ ensure-*
 # Database backups (keep only latest)
 backups/*.db.bak
 backups/*.sqlite.bak
+backups/
 
 # Environment variables
 .env*.local

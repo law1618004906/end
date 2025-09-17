@@ -1,17 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/middleware';
 import { db } from '@/lib/db';
+import { toPlainNumber } from '@/lib/serialize';
 
 export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
   return requireAuth(async (request, user) => {
     try {
-      const leaderId = params.id;
+      const resolvedParams = await Promise.resolve(params);
+      const leaderId = Number(resolvedParams.id);
+      if (Number.isNaN(leaderId)) {
+        return NextResponse.json({ error: 'Invalid leader id' }, { status: 400 });
+      }
 
       // Get leader with all individuals
       const leader = await db.leaders.findUnique({
         where: { id: leaderId },
         include: {
-          individuals: {
+          persons: {
             select: {
               votes_count: true,
             },
@@ -27,7 +32,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
       }
 
       // Calculate total votes from individuals
-      const totalIndividualsVotes = leader.individuals.reduce((sum, individual) => sum + individual.votes_count, 0);
+      const totalIndividualsVotes = leader.persons.reduce((sum, individual) => sum + individual.votes_count, 0);
 
       // Update leader's votes count
       const updatedLeader = await db.leaders.update({
@@ -38,10 +43,10 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
         include: {
           _count: {
             select: {
-              individuals: true,
+              persons: true,
             },
           },
-          individuals: {
+          persons: {
             select: {
               votes_count: true,
             },
@@ -50,16 +55,16 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
       });
 
       // Calculate final totals
-      const finalTotalVotes = updatedLeader.individuals.reduce((sum, individual) => sum + individual.votes_count, 0);
+      const finalTotalVotes = updatedLeader.persons.reduce((sum, individual) => sum + individual.votes_count, 0);
 
-      return NextResponse.json({
+      return NextResponse.json(toPlainNumber({
         success: true,
         message: 'Leader votes updated successfully',
         data: {
           ...updatedLeader,
           totalIndividualsVotes: finalTotalVotes,
         },
-      });
+      }));
     } catch (error) {
       console.error('Error updating leader votes:', error);
       return NextResponse.json(

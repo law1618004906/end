@@ -8,45 +8,231 @@ datasource db {
 }
 
 model leaders {
-  id             Int      @id @default(autoincrement())
-  full_name      String
-  residence      String?
-  phone          String?
-  workplace      String?
-  center_info    String?
-  station_number String?
-  votes_count    Int      @default(0)
-  created_at     DateTime @default(now())
-  updated_at     DateTime @updatedAt
+  id                Int       @id @default(autoincrement())
+  full_name         String    @unique
+  residence         String?
+  phone             String?
+  workplace         String?
+  center_info       String?
+  station_number    String?
+  votes_count       Int       @default(0)
+  avatar            String?
+  created_at        DateTime  @default(now())
+  updated_at        DateTime  @updatedAt
+  lastInteractionAt DateTime? @map("last_interaction_at")
+  persons           persons[]
+
+  @@index([full_name], map: "idx_leaders_full_name")
+  @@index([phone], map: "idx_leaders_phone")
+  @@index([station_number], map: "idx_leaders_station_number")
+  @@index([votes_count], map: "idx_leaders_votes_count")
+  @@index([created_at], map: "idx_leaders_created_at")
+  @@index([votes_count, created_at], map: "idx_leaders_votes_created")
+  @@index([station_number, votes_count], map: "idx_leaders_station_votes")
 }
 
 model persons {
-  id             Int      @id @default(autoincrement())
-  leader_name    String
-  full_name      String
-  residence      String?
-  phone          String?
-  workplace      String?
-  center_info    String?
-  station_number String?
-  votes_count    Int      @default(0)
-  created_at     DateTime @default(now())
-  updated_at     DateTime @updatedAt
+  id                Int       @id @default(autoincrement())
+  leader_name       String?
+  leader_id         Int?
+  // ملاحظة: حقل الملاحظات الجديد (اختياري)
+  notes             String?   @map("notes")
+  full_name         String
+  residence         String?
+  phone             String?
+  workplace         String?
+  center_info       String?
+  station_number    String?
+  votes_count       Int       @default(0)
+  created_at        DateTime  @default(now())
+  updated_at        DateTime  @updatedAt
+  lastInteractionAt DateTime? @map("last_interaction_at")
+  leader            leaders?  @relation(fields: [leader_id], references: [id])
 
   @@index([leader_name], map: "idx_persons_leader_name")
+  @@index([leader_id], map: "idx_persons_leader_id")
+  @@index([full_name], map: "idx_persons_full_name")
   @@index([phone], map: "idx_persons_phone")
   @@index([station_number], map: "idx_persons_station_number")
   @@index([created_at], map: "idx_persons_created_at")
-  @@index([leader_name, id], map: "idx_persons_leader_name_id")
-  @@index([phone], map: "phone_idx")
+  @@index([votes_count], map: "idx_persons_votes_count")
+  @@index([leader_name, station_number], map: "idx_persons_leader_station")
+  @@index([leader_name, votes_count], map: "idx_persons_leader_votes")
+  @@index([station_number, votes_count], map: "idx_persons_station_votes")
+  @@index([created_at, leader_name], map: "idx_persons_created_leader")
+}
+
+model messages {
+  id         Int      @id @default(autoincrement())
+  title      String
+  content    String
+  sender_id  String
+  recipient  String?
+  type       String   @default("info")
+  is_read    Boolean  @default(false)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  sender     User     @relation(fields: [sender_id], references: [id], onDelete: Cascade)
+
+  @@index([sender_id], map: "idx_messages_sender")
+  @@index([recipient], map: "idx_messages_recipient")
+  @@index([created_at], map: "idx_messages_created")
+  @@index([is_read], map: "idx_messages_read")
+  @@index([type], map: "idx_messages_type")
+}
+
+model reports {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String?
+  report_type String
+  filters     String?
+  data        String?
+  created_by  String
+  created_at  DateTime @default(now())
+  creator     User     @relation(fields: [created_by], references: [id], onDelete: Cascade)
+
+  @@index([created_by], map: "idx_reports_creator")
+  @@index([report_type], map: "idx_reports_type")
+  @@index([created_at], map: "idx_reports_created")
+}
+
+model system_settings {
+  id            Int      @id @default(autoincrement())
+  setting_key   String   @unique
+  setting_value String
+  description   String?
+  updated_by    String
+  updated_at    DateTime @updatedAt
+  updater       User     @relation(fields: [updated_by], references: [id], onDelete: Cascade)
+
+  @@index([setting_key], map: "idx_settings_key")
+  @@index([updated_by], map: "idx_settings_updater")
+}
+
+model activity_logs {
+  id          Int      @id @default(autoincrement())
+  user_id     String
+  action      String
+  target_type String
+  target_id   String?
+  description String?
+  ip_address  String?
+  user_agent  String?
+  created_at  DateTime @default(now())
+  user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id], map: "idx_activity_user")
+  @@index([action], map: "idx_activity_action")
+  @@index([target_type], map: "idx_activity_target_type")
+  @@index([created_at], map: "idx_activity_created")
+  @@index([user_id, created_at], map: "idx_activity_user_created")
 }
 
 model User {
-  id        String   @id @default(uuid())
-  username  String   @unique
-  password  String
-  name      String?
-  role      String   @default("ADMIN")
-  isActive  Boolean  @default(true)
+  id         String            @id @default(uuid())
+  username   String            @unique
+  password   String
+  name       String?
+  avatar     String?
+  role       String?
+  isActive   Boolean           @default(true)
+  createdAt  DateTime          @default(now())
+  roleRel    Role?             @relation(fields: [role], references: [name])
+  activities activity_logs[]
+  messages   messages[]
+  reports    reports[]
+  settings   system_settings[]
+  notifications Notification[]
+
+  @@index([username], map: "idx_user_username")
+  @@index([role], map: "idx_user_role")
+  @@index([isActive], map: "idx_user_active")
+}
+
+model Role {
+  id          Int              @id @default(autoincrement())
+  name        String           @unique
+  description String?
+  permissions RolePermission[]
+  users       User[]
+
+  @@index([name], map: "idx_role_name")
+}
+
+model Permission {
+  id          Int              @id @default(autoincrement())
+  name        String           @unique
+  description String?
+  roles       RolePermission[]
+
+  @@index([name], map: "idx_permission_name")
+}
+
+model RolePermission {
+  roleId       Int
+  permissionId Int
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([roleId], map: "idx_role_permission_roleId")
+  @@index([permissionId], map: "idx_role_permission_permissionId")
+}
+
+model InfobipEvent {
+  id         Int      @id @default(autoincrement())
+  eventType  String
+  messageId  String?
+  externalId String?
+  payload    String
+  timestamp  DateTime @default(now())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([eventType], map: "idx_infobip_event_type")
+  @@index([messageId], map: "idx_infobip_message_id")
+  @@index([timestamp], map: "idx_infobip_timestamp")
+}
+
+model CacheEntry {
+  id        String   @id
+  cacheKey  String   @unique
+  data      String
+  expiresAt DateTime
   createdAt DateTime @default(now())
+
+  @@index([cacheKey], map: "idx_cache_key")
+  @@index([expiresAt], map: "idx_cache_expires")
+}
+
+model SessionLog {
+  id        String   @id
+  userId    String?
+  sessionId String
+  action    String
+  details   String?
+  timestamp DateTime @default(now())
+
+  @@index([userId], map: "idx_session_user")
+  @@index([sessionId], map: "idx_session_id")
+  @@index([timestamp], map: "idx_session_timestamp")
+  @@index([action], map: "idx_session_action")
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  title     String
+  body      String?
+  // اسم الجهة/المستخدم الذي قام بالإجراء (اختياري)
+  actor     String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "idx_notification_user")
+  @@index([isRead], map: "idx_notification_isRead")
+  @@index([createdAt], map: "idx_notification_createdAt")
 }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
 
 // أنواع البيانات
 type DashboardStats = {
@@ -50,10 +50,10 @@ function ChartTooltip({ active, payload }: any) {
       const value = p?.value ?? 0;
       const percent = p?.payload?.__percent ?? 0;
       return (
-        <div style={{ background: 'rgba(0,0,0,0.75)', color: '#fff', padding: 8, borderRadius: 6, fontSize: 12 }}>
-          <div style={{ fontWeight: 700, marginBottom: 4 }}>{name}</div>
-          <div>عدد الأفراد: {value}</div>
-          <div>النسبة: {percent.toFixed(1)}%</div>
+        <div style={{ background: 'rgba(0,0,0,0.75)', color: '#fff', padding: 10, borderRadius: 6, fontSize: 16 }}>
+          <div style={{ fontWeight: 700, marginBottom: 6 }}>{name}</div>
+          <div style={{ fontSize: 14 }}>عدد الأفراد: {value}</div>
+          <div style={{ fontSize: 14 }}>النسبة: {percent.toFixed(1)}%</div>
         </div>
       );
     }
@@ -109,10 +109,10 @@ function InsideSliceLabel(props: any) {
           fill="#fff"
           textAnchor={textAnchor}
           dominantBaseline="central"
-          style={{ pointerEvents: 'none' }}
+          style={{ pointerEvents: 'none', fontFamily: 'inherit' }}
         >
-          <tspan fontSize={12} fontWeight={700}>{displayName}</tspan>
-          <tspan x={anchorX + dx} dy="1.15em" fontSize={11} opacity={0.95} fontWeight={600}>
+          <tspan fontSize={13} fontWeight={700}>{displayName}</tspan>
+          <tspan x={anchorX + dx} dy="1.15em" fontSize={12} opacity={0.95} fontWeight={600}>
             {pct100}%
           </tspan>
         </text>
@@ -122,12 +122,13 @@ function InsideSliceLabel(props: any) {
 
 interface LeaderPieChartProps {
     data: { name: string; value: number; __percent?: number }[];
-    onClick?: () => void;
+    onSliceClick?: (name: string) => void;
   }
 
-function LeaderPieChart({ data, onClick }: LeaderPieChartProps) {
+function LeaderPieChart({ data, onSliceClick }: LeaderPieChartProps) {
     return (
-      <div className="w-full h-[300px] md:h-[380px]">
+      // increased container height by ~30%: 220 -> 286, 380 -> 494
+      <div className="w-full h-[286px] md:h-[494px]">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
@@ -136,18 +137,20 @@ function LeaderPieChart({ data, onClick }: LeaderPieChartProps) {
               nameKey="name"
               cx="50%"
               cy="50%"
-              outerRadius={160}
+              // increase outer radius by ~30%: 60% -> 78%
+              outerRadius={'78%'}
               label={<InsideSliceLabel />}
               labelLine={true}
               minAngle={10}
-              onClick={onClick}
+              onClick={(e:any) => {
+                if (onSliceClick && e && e.name) onSliceClick(e.name);
+              }}
             >
               {(data.length ? data : [{ name: 'لايوجد', value: 1 }]).map((entry, i) => (
                 <Cell key={`cell-${i}`} fill={COLORS[i % COLORS.length]} />
               ))}
             </Pie>
             <Tooltip content={<ChartTooltip />} />
-            <Legend verticalAlign="bottom" iconType="circle" />
           </PieChart>
         </ResponsiveContainer>
       </div>

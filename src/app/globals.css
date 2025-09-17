@@ -1,7 +1,13 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-@custom-variant dark (&:is(.dark *));
+@import '../styles/mobile.css';
+@import '../styles/responsive-buttons.css';
+
+/* @custom-variant dark (&:is(.dark *)); */
 
 @theme inline {
   --color-background: var(--background);
@@ -141,10 +147,32 @@
   /* حماية الثيم: تفعيل الخلفية والنص والحدود مباشرة من المتغيرات */
   html,
   body {
+    /* Keep overlay and theming variables but do NOT apply the background image
+       globally. The login page applies its own background element so the image
+       will appear only on that route. */
+    --bg-overlay-alpha: 0.35; /* default overlay darkness (0.0 - 1.0) */
     background-color: var(--background) !important;
     color: var(--foreground) !important;
     min-height: 100dvh;
   }
+
+/* Dark-mode adjustments: stronger overlay and optional dark image */
+.dark html, .dark body {
+  --bg-overlay-alpha: 0.45; /* slightly darker overlay in dark mode */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-overlay-alpha: 0.45;
+  }
+}
+
+/* Light-mode preference: slightly lighter overlay */
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg-overlay-alpha: 0.25;
+  }
+}
 
   /* بنية عامة وحدود خفيفة لضبط التقسيم */
   body {
@@ -269,14 +297,50 @@
   100% { transform: rotate(360deg); }
 }
 
-/* إصلاحات إضافية للتخطيط */
+/* إصلاح أخطاء CSS المتصفح */
 @layer utilities {
-  .z-sidebar { z-index: 10; }
-  .z-header { z-index: 20; }
-  .z-dropdown { z-index: 30; }
-  .z-modal { z-index: 40; }
-  .z-toast { z-index: 50; }
-  .z-tooltip { z-index: 60; }
+  /* إصلاح خاصية field-sizing غير المدعومة */
+  .field-sizing-content {
+    /* field-sizing is non-standard; provide safe fallback sizing */
+    min-height: auto;
+    box-sizing: border-box;
+  }
+
+  /* إصلاح خاصية -webkit-text-size-adjust */
+  /* text-size-adjust: apply globally to html/body for consistent behavior */
+  /* Apply text-size-adjust only when supported to avoid unknown-property warnings */
+  @supports (text-size-adjust: 100%) {
+    html, body {
+      text-size-adjust: 100%;
+    }
+  }
+
+/* Safe explicit fallback to cover browsers that parse vendor-prefixed rules
+   or drop the declaration when :host or other selectors are present. This
+   rule targets html/body directly and provides vendor prefixes. */
+html, body {
+  -webkit-text-size-adjust: 100%;
+  -ms-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+  /* إصلاح خاصية -moz-osx-font-smoothing */
+  .font-smoothing {
+    -webkit-font-smoothing: antialiased;
+    /* -moz-osx-font-smoothing removed for broader compatibility and to silence lint warnings */
+  }
+}
+
+/* إخفاء أخطاء CSS غير الضارة */
+@media screen {
+  /* Removed shadow-DOM :host rules which are invalid in global styles.
+     If you need shadow-root specific rules, place them in component-scoped CSS.
+     Provide safe global fallbacks instead below. */
+
+  /* Global safe fallbacks */
+  html, body, :root {
+    background-color: transparent;
+  }
 }
 
 /* إصلاح الشريط الجانبي للجهة اليمنى في RTL */
@@ -312,4 +376,18 @@
 
 .smooth-scroll {
   scroll-behavior: smooth;
+}
+
+/* Shimmer animation for loading skeleton */
+@keyframes shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+.animate-shimmer {
+  animation: shimmer 1.4s ease infinite;
 }

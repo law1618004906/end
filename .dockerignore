@@ -11,3 +11,6 @@ pnpm-lock.yaml
 test
 *.log
 local-*
+backups
+temp_extract
+temp_logs

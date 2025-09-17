@@ -1,4 +1,6 @@
-'use client'
+"use client"
+
+export const dynamic = 'force-dynamic'
 
 import React from 'react'
 import { useRouter } from 'next/navigation'
@@ -84,57 +86,30 @@ export default function ReportsPage() {
         const ws = workbook.addWorksheet(sanitizeSheetName(leaderName || 'القائد'))
         const people = await loadLeaderMembers(leaderName)
 
-        // Header with totals, including totalIndividualsVotes
-        ws.addRow([`تقرير القائد: ${leaderName}`])
-        ws.addRow([
-          `الهاتف: ${l.phone || '-'}`,
-          `السكن: ${l.residence || '-'}`,
-          `العمل: ${l.workplace || '-'}`,
-        ])
-        const sumVotes =
-          typeof (l as any).totalIndividualsVotes === 'number'
-            ? (l as any).totalIndividualsVotes
-            : people.reduce((s, p) => s + (p.votes_count || 0), 0)
-        ws.addRow([
-          `المركز: ${l.center_info || '-'}`,
-          `المحطة: ${l.station_number || '-'}`,
-          `عدد الأفراد: ${l._count?.individuals ?? people.length}`,
-          `مجموع أصوات الأفراد: ${sumVotes}`,
-        ])
-        ws.addRow([])
+        // Export sheet will contain only importer-friendly header and rows
 
-        const header = ['#', ...allColumns.filter(c => selectedCols.includes(c.key)).map(c => c.label)]
-        const headerRow = ws.addRow(header)
+        // Export using importer-friendly fixed columns: عمود1..عمود7
+        // عمود1: full_name
+        // عمود2: phone
+        // عمود3: residence
+        // عمود4: center_info
+        // عمود5: workplace
+        // عمود6: votes_count
+        // عمود7: leader_name
+        const importHeader = ['عمود1', 'عمود2', 'عمود3', 'عمود4', 'عمود5', 'عمود6', 'عمود7']
+        const headerRow = ws.addRow(importHeader)
         headerRow.font = { bold: true }
 
-        people.forEach((p, idx) => {
-          const row: any[] = [idx + 1]
-          allColumns.forEach((c) => {
-            if (!selectedCols.includes(c.key)) return
-            switch (c.key) {
-              case 'full_name':
-                row.push(p.full_name)
-                break
-              case 'phone':
-                row.push(p.phone || '-')
-                break
-              case 'residence':
-                row.push(p.residence || '-')
-                break
-              case 'workplace':
-                row.push(p.workplace || '-')
-                break
-              case 'center_info':
-                row.push(p.center_info || '-')
-                break
-              case 'station_number':
-                row.push(p.station_number || '-')
-                break
-              case 'votes_count':
-                row.push(p.votes_count ?? 0)
-                break
-            }
-          })
+        people.forEach((p) => {
+          const row: any[] = [
+            p.full_name || '',
+            p.phone || '',
+            p.residence || '',
+            p.center_info || '',
+            p.workplace || '',
+            p.votes_count ?? 0,
+            leaderName || '',
+          ]
           ws.addRow(row)
         })
 
@@ -161,6 +136,14 @@ export default function ReportsPage() {
       a.click()
       document.body.removeChild(a)
       URL.revokeObjectURL(url)
+      try {
+        void fetch('/api/notifications', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: 'تصدير تقارير القادة', body: `تم تصدير تقارير ${filtered.length} قائد` })
+        });
+      } catch (e) {}
     } catch (e) {
       console.error('Excel ALL export failed', e)
     } finally {
@@ -281,54 +264,24 @@ export default function ReportsPage() {
       const workbook = new Excel.Workbook()
       const ws = workbook.addWorksheet(sanitizeSheetName(leaderName || 'القائد'))
 
-      // Leader header info
-      ws.addRow([`تقرير القائد: ${leaderName}`])
-      ws.addRow([
-        `الهاتف: ${l.phone || '-'}`,
-        `السكن: ${l.residence || '-'}`,
-        `العمل: ${l.workplace || '-'}`,
-      ])
-      ws.addRow([
-        `المركز: ${l.center_info || '-'}`,
-        `المحطة: ${l.station_number || '-'}`,
-        `عدد الأفراد: ${l._count?.individuals ?? people.length}`,
-      ])
-      ws.addRow([])
+      // Sheet will contain only importer-friendly header and rows
 
-      // Table header according to selected columns
-      const header = ['#', ...allColumns.filter(c => selectedCols.includes(c.key)).map(c => c.label)]
-      const headerRow = ws.addRow(header)
+      // Export using importer-friendly fixed columns: عمود1..عمود7
+      const importHeader = ['عمود1', 'عمود2', 'عمود3', 'عمود4', 'عمود5', 'عمود6', 'عمود7']
+      const headerRow = ws.addRow(importHeader)
       headerRow.font = { bold: true }
 
       // Rows
-      people.forEach((p, idx) => {
-        const row: any[] = [idx + 1]
-        allColumns.forEach((c) => {
-          if (!selectedCols.includes(c.key)) return
-          switch (c.key) {
-            case 'full_name':
-              row.push(p.full_name)
-              break
-            case 'phone':
-              row.push(p.phone || '-')
-              break
-            case 'residence':
-              row.push(p.residence || '-')
-              break
-            case 'workplace':
-              row.push(p.workplace || '-')
-              break
-            case 'center_info':
-              row.push(p.center_info || '-')
-              break
-            case 'station_number':
-              row.push(p.station_number || '-')
-              break
-            case 'votes_count':
-              row.push(p.votes_count ?? 0)
-              break
-          }
-        })
+      people.forEach((p) => {
+        const row: any[] = [
+          p.full_name || '',
+          p.phone || '',
+          p.residence || '',
+          p.center_info || '',
+          p.workplace || '',
+          p.votes_count ?? 0,
+          leaderName || '',
+        ]
         ws.addRow(row)
       })
 
@@ -354,6 +307,14 @@ export default function ReportsPage() {
       a.click()
       document.body.removeChild(a)
       URL.revokeObjectURL(url)
+      try {
+        void fetch('/api/notifications', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: `تصدير تقرير ${leaderName || ''}`, body: `تم تصدير ${people.length} فرد` })
+        });
+      } catch (e) {}
     } catch (e) {
       console.error('Excel export failed', e)
     } finally {
@@ -403,7 +364,7 @@ export default function ReportsPage() {
       <Card className="bg-card/60 border-border" data-print-hide>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Users className="h-5 w-5" /> التقارير
+            <img src="/default-avatar.svg" alt="أيقونة" className="w-5 h-5 rounded-md object-cover" /> التقارير
           </CardTitle>
           <CardDescription>
             طباعة وتصدير تقارير القادة وأفرادهم.
@@ -462,13 +423,33 @@ export default function ReportsPage() {
                   <Button size="sm" onClick={() => exportPdf(l)} disabled={isFetching}>
                     <FileDown className="h-4 w-4 mr-1" /> تصدير PDF
                   </Button>
-                  <Button size="sm" variant="secondary" onClick={() => exportExcel(l)} disabled={isFetching}>
+                  <Button size="sm" variant="outline" onClick={() => exportExcel(l)} disabled={isFetching}>
                     <FileSpreadsheet className="h-4 w-4 mr-1" /> تصدير Excel
                   </Button>
                 </div>
               </CardTitle>
               <CardDescription>
-                إجمالي الأفراد: {(l._count?.individuals ?? 0).toLocaleString('ar-EG')}
+                {(() => {
+                  const leaderName = (l.full_name || '').trim();
+                  const actualCount = members[leaderName]?.length ?? l._count?.individuals ?? null;
+                  return (
+                    <div className="flex items-center gap-2">
+                      <span>إجمالي الأفراد: {actualCount !== null ? actualCount.toLocaleString('ar-EG') : '—'}</span>
+                      <Button size="sm" variant="ghost" onClick={async () => {
+                        try {
+                          setIsFetching(true);
+                          await loadLeaderMembers(leaderName);
+                        } catch (err) {
+                          console.error(err);
+                        } finally {
+                          setIsFetching(false);
+                        }
+                      }} disabled={isFetching}>
+                        <RefreshCw className={`${isFetching ? 'animate-spin' : ''} h-4 w-4`} />
+                      </Button>
+                    </div>
+                  );
+                })()}
               </CardDescription>
             </CardHeader>
             <CardContent>
