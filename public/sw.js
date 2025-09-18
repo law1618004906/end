@@ -1,9 +1,13 @@
 // Service Worker للـ PWA
-const CACHE_NAME = 'electoral-system-v1.19.1';
-const STATIC_CACHE = 'static-cache-v1';
-const DYNAMIC_CACHE = 'dynamic-cache-v1';
+// Safer SW: explicitly do NOT intercept or cache any Next.js runtime or build
+// assets under `/_next/` and do NOT cache authentication endpoints under
+// `/api/auth`. This prevents serving stale or corrupted chunks after deploys.
+const CACHE_NAME = 'electoral-system-v1.25';
+const STATIC_CACHE = 'static-cache-v1.25';
+const DYNAMIC_CACHE = 'dynamic-cache-v1.25';
+const CURRENT_CACHES = [CACHE_NAME, STATIC_CACHE, DYNAMIC_CACHE];
 
-// الملفات المهمة للـ cache
+// الملفات المهمة للـ cache (محدودة)
 const STATIC_FILES = [
   '/',
   '/individuals',
@@ -19,37 +23,30 @@ const STATIC_FILES = [
 // تثبيت Service Worker
 self.addEventListener('install', (event) => {
   console.log('Service Worker: Installing...');
-  
+
   event.waitUntil(
-    Promise.all([
-      caches.open(STATIC_CACHE).then((cache) => {
-        console.log('Service Worker: Caching static files');
-        return cache.addAll(STATIC_FILES);
-      }),
-      self.skipWaiting()
-    ])
+    caches.open(STATIC_CACHE).then((cache) => cache.addAll(STATIC_FILES))
+      .then(() => self.skipWaiting())
   );
 });
 
 // تفعيل Service Worker
 self.addEventListener('activate', (event) => {
   console.log('Service Worker: Activating...');
-  
+
+  // Purge old caches
   event.waitUntil(
-    Promise.all([
-      // تنظيف الـ cache القديم
-      caches.keys().then((cacheNames) => {
-        return Promise.all(
-          cacheNames.map((cacheName) => {
-            if (cacheName !== STATIC_CACHE && cacheName !== DYNAMIC_CACHE) {
-              console.log('Service Worker: Deleting old cache', cacheName);
-              return caches.delete(cacheName);
-            }
-          })
-        );
-      }),
-      self.clients.claim()
-    ])
+    caches.keys().then((cacheNames) => {
+      return Promise.all(
+        cacheNames.map((cacheName) => {
+          if (!CURRENT_CACHES.includes(cacheName)) {
+            console.log('Service Worker: Deleting old cache', cacheName);
+            return caches.delete(cacheName);
+          }
+          return null;
+        })
+      );
+    }).then(() => self.clients.claim())
   );
 });
 
@@ -58,82 +55,66 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // تجاهل الطلبات غير HTTP/HTTPS
-  if (!request.url.startsWith('http')) {
-    return;
-  }
+  // Only care about http/https
+  if (!request.url.startsWith('http')) return;
 
-  // IMPORTANT: Do not intercept Next.js RSC requests (Flight) — these use Accept: text/x-component
-  // If we intercept and return cached HTML for the same pathname, the client will receive HTML
-  // instead of the Flight payload and Next client-side navigation will fail with TypeError.
+  // Don't interfere with Next.js Flight requests
   const acceptHeader = request.headers.get('accept') || '';
-  if (acceptHeader.includes('text/x-component')) {
-    // Let the request go to the network / server directly (don't call respondWith)
+  if (acceptHeader.includes('text/x-component')) return;
+
+  // IMPORTANT: Do not intercept any `/_next/` paths at all (runtime chunks,
+  // build files, images emitted by Next). Always go to the network so the
+  // browser receives the exact file the server intends to serve.
+  if (url.pathname.startsWith('/_next/')) {
+    event.respondWith(
+      fetch(request).catch(() => {
+        // Fail rather than serve stale assets
+        return new Response('Service Worker: network failure for _next asset', { status: 504 });
+      })
+    );
     return;
   }
 
-  // تجاهل API calls للبيانات الحية
+  // Do not cache or intercept authentication endpoints — always forward to server
+  if (url.pathname.startsWith('/api/auth')) {
+    event.respondWith(fetch(request));
+    return;
+  }
+
+  // API: network-first but cache successful responses for offline use (except auth)
   if (url.pathname.startsWith('/api/')) {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          // حفظ نسخة من البيانات للاستخدام offline
           if (response.ok) {
             const responseClone = response.clone();
-            caches.open(DYNAMIC_CACHE).then((cache) => {
-              cache.put(request, responseClone);
-            });
+            caches.open(DYNAMIC_CACHE).then((cache) => cache.put(request, responseClone));
           }
           return response;
         })
-        .catch(() => {
-          // في حالة عدم توفر الإنترنت، إرجاع البيانات المحفوظة
-          return caches.match(request);
-        })
+        .catch(() => caches.match(request))
     );
     return;
   }
 
-  // للملفات الثابتة
+  // Static routes we pre-cached: cache-first
   if (STATIC_FILES.includes(url.pathname)) {
+    event.respondWith(caches.match(request).then((cached) => cached || fetch(request)));
+    return;
+  }
+
+  // For navigations and other HTML resources: network-first with fallback to cache
+  if (request.mode === 'navigate' || request.headers.get('accept')?.includes('text/html')) {
     event.respondWith(
-      caches.match(request).then((cachedResponse) => {
-        return cachedResponse || fetch(request);
-      })
+      fetch(request)
+        .then((resp) => resp)
+        .catch(() => caches.match('/') )
     );
     return;
   }
 
-  // للصفحات الأخرى - استراتيجية Network First
-  event.respondWith(
-    fetch(request)
-      .then((response) => {
-        // حفظ الاستجابة في الـ cache
-        if (response.ok) {
-          const responseClone = response.clone();
-          caches.open(DYNAMIC_CACHE).then((cache) => {
-            cache.put(request, responseClone);
-          });
-        }
-        return response;
-      })
-      .catch(() => {
-        // البحث في الـ cache
-        return caches.match(request).then((cachedResponse) => {
-          if (cachedResponse) {
-            return cachedResponse;
-          }
-          
-          // إذا كانت صفحة HTML، إرجاع الصفحة الرئيسية
-          if (request.mode === 'navigate') {
-            return caches.match('/');
-          }
-          
-          // للملفات الأخرى، إرجاع offline page
-          return caches.match('/offline.html');
-        });
-      })
-  );
+  // Default: try network then fallback to cache
+  event.respondWith(fetch(request).catch(() => caches.match(request)));
 });
 
 // التعامل مع رسائل من التطبيق
@@ -196,4 +177,4 @@ self.addEventListener('notificationclick', (event) => {
   }
 });
 
-console.log('Service Worker: Electoral System SW loaded');
+console.log('Service Worker: Electoral System SW v1.25 loaded');
