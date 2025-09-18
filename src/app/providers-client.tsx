@@ -617,7 +617,7 @@ export default function ProvidersClient({ children }: { children: React.ReactNod
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (refreshing) return;
       refreshing = true;
-      window.location.reload(true);
+      window.location.reload();
     });
 
     void ensureSw();
