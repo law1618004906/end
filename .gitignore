@@ -139,3 +139,9 @@ __pycache__/
 prisma/dev.db
 prisma/**/*.db
 prisma/**/*.sqlite
+
+# Local backups created during cleanup
+/backups_safe_before_cleanup/
+
+# production DB export (if present as base64 or raw)
+production_db_base64.txt
