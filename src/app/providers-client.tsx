@@ -1,5 +1,6 @@
 "use client";
 import React from 'react';
+import initChunkRecovery from '@/lib/chunkRecovery';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -27,6 +28,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarProvider,
+  useSidebar,
 } from '@/components/ui/sidebar';
 import { Home, Users, UserCircle, BarChart3, MessageSquare, FileText, UserCheck, Bell } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
@@ -35,6 +37,7 @@ import confirmToast from '@/lib/confirm'
 function AppSidebar() {
   const { type, isMobile, isTablet } = useDeviceDetection();
   const { user, logout } = useAuth();
+  const sidebar = useSidebar();
   const [profileOpen, setProfileOpen] = React.useState(false);
   const profileButtonRef = React.useRef<HTMLButtonElement | null>(null);
   const profilePopupRef = React.useRef<HTMLDivElement | null>(null);
@@ -107,6 +110,13 @@ function AppSidebar() {
 
   // listen for external refresh requests (other components can dispatch 'notifs:refresh')
   React.useEffect(() => {
+    // Initialize global chunk recovery handler to catch ChunkLoadError and recover
+    try {
+      initChunkRecovery();
+    } catch (e) {
+      console.error('initChunkRecovery failed', e);
+    }
+
     function handler() {
       // reset paging and fetch newest
       setNotifOffset(0);
@@ -115,6 +125,13 @@ function AppSidebar() {
     window.addEventListener('notifs:refresh', handler as EventListener);
     return () => window.removeEventListener('notifs:refresh', handler as EventListener);
   }, [fetchNotifications, notifLimit]);
+
+  // Fetch notifications on initial mount and whenever the pathname changes
+  const pathname = usePathname();
+  React.useEffect(() => {
+    setNotifOffset(0);
+    void fetchNotifications({ limit: notifLimit, offset: 0, append: false });
+  }, [fetchNotifications, notifLimit, pathname]);
 
   // compute popup fixed coords and caret position when mounted/visible
   React.useEffect(() => {
@@ -449,7 +466,7 @@ function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild size={isMobile ? "default" : "lg"}>
+                <SidebarMenuButton asChild size={isMobile ? "default" : "lg"} onClick={() => { if (sidebar?.isMobile) sidebar.setOpenMobile(false); }}>
                   <Link href="/" className={`flex items-center gap-3 py-2 px-3 rounded-lg hover:bg-sidebar-accent ${isMobile ? 'text-sm' : ''}`}>
                     <Home className={`${isMobile ? 'h-4 w-4' : 'h-5 w-5'}`} suppressHydrationWarning />
                     <span>الرئيسية</span>
@@ -457,7 +474,7 @@ function AppSidebar() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild size={isMobile ? "default" : "lg"}>
+                <SidebarMenuButton asChild size={isMobile ? "default" : "lg"} onClick={() => { if (sidebar?.isMobile) sidebar.setOpenMobile(false); }}>
                   <Link href="/individuals" className={`flex items-center gap-3 py-2 px-3 rounded-lg hover:bg-sidebar-accent ${isMobile ? 'text-sm' : ''}`}>
                     <Users className={`${isMobile ? 'h-4 w-4' : 'h-5 w-5'}`} suppressHydrationWarning />
                     <span>الأفراد</span>
@@ -465,7 +482,7 @@ function AppSidebar() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild size={isMobile ? "default" : "lg"}>
+                <SidebarMenuButton asChild size={isMobile ? "default" : "lg"} onClick={() => { if (sidebar?.isMobile) sidebar.setOpenMobile(false); }}>
                   <Link href="/leaders" className={`flex items-center gap-3 py-2 px-3 rounded-lg hover:bg-sidebar-accent ${isMobile ? 'text-sm' : ''}`}>
                     <UserCircle className={`${isMobile ? 'h-4 w-4' : 'h-5 w-5'}`} suppressHydrationWarning />
                     <span>القادة</span>
@@ -473,7 +490,7 @@ function AppSidebar() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild size={isMobile ? "default" : "lg"}>
+                <SidebarMenuButton asChild size={isMobile ? "default" : "lg"} onClick={() => { if (sidebar?.isMobile) sidebar.setOpenMobile(false); }}>
                   <Link href="/users" className={`flex items-center gap-3 py-2 px-3 rounded-lg hover:bg-sidebar-accent ${isMobile ? 'text-sm' : ''}`}>
                     <UserCheck className={`${isMobile ? 'h-4 w-4' : 'h-5 w-5'}`} suppressHydrationWarning />
                     <span>المستخدمين</span>
@@ -481,7 +498,7 @@ function AppSidebar() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild size={isMobile ? "default" : "lg"}>
+                <SidebarMenuButton asChild size={isMobile ? "default" : "lg"} onClick={() => { if (sidebar?.isMobile) sidebar.setOpenMobile(false); }}>
                   <Link href="/profile" className={`flex items-center gap-3 py-2 px-3 rounded-lg hover:bg-sidebar-accent ${isMobile ? 'text-sm' : ''}`}>
                     <UserCircle className={`${isMobile ? 'h-4 w-4' : 'h-5 w-5'}`} suppressHydrationWarning />
                     <span>الملف الشخصي</span>
@@ -489,7 +506,7 @@ function AppSidebar() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild size={isMobile ? "default" : "lg"}>
+                <SidebarMenuButton asChild size={isMobile ? "default" : "lg"} onClick={() => { if (sidebar?.isMobile) sidebar.setOpenMobile(false); }}>
                   <Link href="/messages" className={`flex items-center gap-3 py-2 px-3 rounded-lg hover:bg-sidebar-accent ${isMobile ? 'text-sm' : ''}`}>
                     <MessageSquare className={`${isMobile ? 'h-4 w-4' : 'h-5 w-5'}`} suppressHydrationWarning />
                     <span>الرسائل</span>
@@ -497,7 +514,7 @@ function AppSidebar() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild size={isMobile ? "default" : "lg"}>
+                <SidebarMenuButton asChild size={isMobile ? "default" : "lg"} onClick={() => { if (sidebar?.isMobile) sidebar.setOpenMobile(false); }}>
                   <Link href="/reports" className={`flex items-center gap-3 py-2 px-3 rounded-lg hover:bg-sidebar-accent ${isMobile ? 'text-sm' : ''}`}>
                     <BarChart3 className={`${isMobile ? 'h-4 w-4' : 'h-5 w-5'}`} suppressHydrationWarning />
                     <span>التقارير</span>
@@ -546,6 +563,65 @@ export default function ProvidersClient({ children }: { children: React.ReactNod
       mutations: { retry: 1 },
     },
   }));
+
+  // Ensure Service Worker updates are applied promptly: register sw and signal SKIP_WAITING
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (!('serviceWorker' in navigator)) return;
+
+    let refreshing = false;
+
+    async function ensureSw() {
+      try {
+        // Try to get an existing registration
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg) {
+          if (reg.waiting) {
+            // If there's an already-waiting worker, ask it to skipWaiting
+            reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+            return;
+          }
+          // Listen for updates that reach waiting state
+          reg.addEventListener('updatefound', () => {
+            const installing = reg.installing;
+            if (!installing) return;
+            installing.addEventListener('statechange', () => {
+              if (installing.state === 'installed' && reg.waiting) {
+                reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+              }
+            });
+          });
+        } else {
+          // Register the SW if not registered yet
+          const newReg = await navigator.serviceWorker.register('/sw.js');
+          if (newReg.waiting) {
+            newReg.waiting.postMessage({ type: 'SKIP_WAITING' });
+          }
+          newReg.addEventListener('updatefound', () => {
+            const installing = newReg.installing;
+            if (!installing) return;
+            installing.addEventListener('statechange', () => {
+              if (installing.state === 'installed' && newReg.waiting) {
+                newReg.waiting.postMessage({ type: 'SKIP_WAITING' });
+              }
+            });
+          });
+        }
+      } catch (e) {
+        // ignore registration errors in environments where SW can't be registered
+        console.debug('SW register/ensure failed', e);
+      }
+    }
+
+    // When a new service worker becomes controlling, reload once to ensure clients use updated assets
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (refreshing) return;
+      refreshing = true;
+      window.location.reload(true);
+    });
+
+    void ensureSw();
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
