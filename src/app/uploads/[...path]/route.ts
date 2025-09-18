@@ -37,7 +37,9 @@ export async function GET(_req: Request, ctx: { params: Promise<{ path?: string[
     const mime = mimeMap[ext] || 'application/octet-stream';
   const fileBuffer = await fs.promises.readFile(resolved);
   const body = new Uint8Array(fileBuffer);
-  return new NextResponse(body, { status: 200, headers: { 'Content-Type': mime, 'Cache-Control': 'public, max-age=31536000, immutable' } });
+  // Use conservative caching for uploaded files to avoid long-lived stale images
+  // Clients will revalidate frequently and Service Worker can clear caches on updates.
+  return new NextResponse(body, { status: 200, headers: { 'Content-Type': mime, 'Cache-Control': 'public, max-age=0, must-revalidate' } });
   } catch (err) {
     console.error('uploads route error', err);
     return NextResponse.json({ error: 'Server error' }, { status: 500 });

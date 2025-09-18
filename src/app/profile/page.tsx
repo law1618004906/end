@@ -61,6 +61,14 @@ export default function ProfilePage() {
       if (res.ok) {
         await res.json();
         if (refreshUser) await refreshUser();
+        // notify service worker to clear caches so mobile browsers fetch the new avatar
+        try {
+          if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+            navigator.serviceWorker.controller.postMessage({ type: 'CACHE_CLEAR' });
+          }
+        } catch (e) {
+          console.warn('Failed to message service worker for cache clear', e);
+        }
         toast({ title: 'تم', description: 'تم تحديث صورة الملف الشخصي' });
         handleCancelAvatarSelection();
       } else {
@@ -109,6 +117,13 @@ export default function ProfilePage() {
                         if (!res.ok) throw new Error('فشل الحذف');
                         await res.json().catch(()=>null);
                         if (refreshUser) await refreshUser();
+                        try {
+                          if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+                            navigator.serviceWorker.controller.postMessage({ type: 'CACHE_CLEAR' });
+                          }
+                        } catch (e) {
+                          console.warn('Failed to message service worker for cache clear', e);
+                        }
                         toast({ title: 'تم', description: 'تم حذف صورة الملف الشخصي' });
                       } catch (e) {
                         console.error('delete avatar error', e);

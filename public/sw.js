@@ -103,13 +103,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // For navigations and other HTML resources: network-first with fallback to cache
+  // For navigations and other HTML resources: do NOT intercept navigations.
+  // Let the browser perform the navigation network request directly to avoid
+  // breaking SSR/streaming responses on mobile browsers (Safari). This prevents
+  // the SW from returning cached HTML that may be stale or incompatible.
   if (request.mode === 'navigate' || request.headers.get('accept')?.includes('text/html')) {
-    event.respondWith(
-      fetch(request)
-        .then((resp) => resp)
-        .catch(() => caches.match('/') )
-    );
+    event.respondWith(fetch(request));
     return;
   }
 
