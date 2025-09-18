@@ -80,6 +80,7 @@ function mapPerson(p: any): PersonPayload {
 
 // GET all individuals - مع Keyset Pagination + فلاتر - Prisma
 export async function GET(request: NextRequest) {
+  console.log('🔥 API GET called with URL:', request.url);
   // Try to authenticate but allow public read if no session (useful for dev / public listing)
   const maybeUser = await getAuthenticatedUser(request).catch(() => null);
     const t0 = Date.now();
@@ -88,8 +89,14 @@ export async function GET(request: NextRequest) {
 
       // فلاتر
       const q = (searchParams.get('q') || '').trim(); // بحث عام: الاسم/السكن/المركز/الهاتف
-      const leaderName = (searchParams.get('leader_name') || '').trim();
-      const station = (searchParams.get('station_number') || '').trim();
+      const leaderIdParam = (searchParams.get('leader_id') || '').trim();
+      const leaderId = leaderIdParam ? Number(leaderIdParam) : null;
+  const station = (searchParams.get('station_number') || '').trim();
+  const leaderNameParam = (searchParams.get('leader_name') || '').trim();
+
+      if (process.env.NODE_ENV === 'development') {
+        console.log('DEBUG: leaderIdParam=', leaderIdParam, 'leaderId=', leaderId);
+      }
 
     // Keyset Pagination
   const cursor = searchParams.get('cursor'); // id أقل من هذا
@@ -115,8 +122,8 @@ export async function GET(request: NextRequest) {
           { phone: { contains: q } },
         ];
       }
-      if (leaderName) {
-        where.leader_name = leaderName;
+      if (leaderId) {
+        where.leader_id = leaderId;
       }
       if (station) {
         where.station_number = station;
@@ -139,12 +146,16 @@ export async function GET(request: NextRequest) {
 
       const q0 = Date.now();
 
-      // إذا توفر leader_name نستخدم TRIM في الاستعلام لضمان التطابق مع العد والتجميع
+      // إذا توفر leader_id نستخدمه في الفلترة
+      console.log('🚀 API CALL: leader_id param received:', leaderIdParam, 'parsed as:', leaderId);
+      if (process.env.NODE_ENV === 'development') {
+        console.log('DEBUG: About to check leaderId condition, leaderId=', leaderId, 'type=', typeof leaderId);
+      }
       let totalCount: number;
       let personsPlusOne: any[];
 
-      if (leaderName) {
-        const normalizedLeaderName = normalizeArabicName(leaderName);
+      if (leaderId) {
+        console.log('✅ Using leaderId branch for leaderId:', leaderId);
         const like = `%${normalizeArabicName(q)}%`;
         const limitNum = pageSize + 1;
         const orderDir = sortDir === 'asc' ? 'ASC' : 'DESC';
@@ -155,64 +166,16 @@ export async function GET(request: NextRequest) {
           : Prisma.empty;
         const maxAll = 5000; // سقف آمن عند طلب الكل
 
-        // count with التطبيع المحسن للأسماء العربية (بدون cursor)
+        // count with leader_id filter
         const countRows = await db.$queryRaw<{ c: number }[]>`
           SELECT COUNT(*) as c
           FROM persons
-          WHERE 
-            TRIM(
-              REPLACE(
-                REPLACE(
-                  REPLACE(
-                    REPLACE(
-                      REPLACE(
-                        REPLACE(
-                          REPLACE(
-                            LOWER(TRIM(leader_name)),
-                            'أ', 'ا'
-                          ),
-                          'آ', 'ا'
-                        ),
-                        'إ', 'ا'
-                      ),
-                      'ئ', 'ا'
-                    ),
-                    'ة', 'ه'
-                  ),
-                  'ى', 'ي'
-                ),
-                '  ', ' '
-              )
-            ) = ${normalizedLeaderName}
+          WHERE leader_id = ${leaderId}
           ${q ? Prisma.sql` AND (
-            TRIM(
-              REPLACE(
-                REPLACE(
-                  REPLACE(
-                    REPLACE(
-                      REPLACE(
-                        REPLACE(
-                          REPLACE(
-                            LOWER(TRIM(full_name)),
-                            'أ', 'ا'
-                          ),
-                          'آ', 'ا'
-                        ),
-                        'إ', 'ا'
-                      ),
-                      'ئ', 'ا'
-                    ),
-                    'ة', 'ه'
-                  ),
-                  'ى', 'ي'
-                ),
-                '  ', ' '
-              )
-            ) LIKE ${like} OR 
-            residence LIKE ${like} OR 
-            center_info LIKE ${like} OR 
-            phone LIKE ${like} OR 
-            notes LIKE ${like}
+            LOWER(TRIM(full_name)) LIKE ${`%${q.toLowerCase().trim()}%`} OR 
+            LOWER(TRIM(residence)) LIKE ${`%${q.toLowerCase().trim()}%`} OR 
+            LOWER(TRIM(center_info)) LIKE ${`%${q.toLowerCase().trim()}%`} OR 
+            LOWER(TRIM(phone)) LIKE ${`%${q.toLowerCase().trim()}%`}
           )` : Prisma.empty}
           ${station ? Prisma.sql` AND station_number = ${station}` : Prisma.empty}
         `;
@@ -221,60 +184,12 @@ export async function GET(request: NextRequest) {
         personsPlusOne = await db.$queryRaw<any[]>`
           SELECT id, full_name, leader_name, residence, phone, workplace, center_info, station_number, votes_count, notes
           FROM persons
-          WHERE 
-            TRIM(
-              REPLACE(
-                REPLACE(
-                  REPLACE(
-                    REPLACE(
-                      REPLACE(
-                        REPLACE(
-                          REPLACE(
-                            LOWER(TRIM(leader_name)),
-                            'أ', 'ا'
-                          ),
-                          'آ', 'ا'
-                        ),
-                        'إ', 'ا'
-                      ),
-                      'ئ', 'ا'
-                    ),
-                    'ة', 'ه'
-                  ),
-                  'ى', 'ي'
-                ),
-                '  ', ' '
-              )
-            ) = ${normalizedLeaderName}
+          WHERE leader_id = ${leaderId}
           ${q ? Prisma.sql` AND (
-            TRIM(
-              REPLACE(
-                REPLACE(
-                  REPLACE(
-                    REPLACE(
-                      REPLACE(
-                        REPLACE(
-                          REPLACE(
-                            LOWER(TRIM(full_name)),
-                            'أ', 'ا'
-                          ),
-                          'آ', 'ا'
-                        ),
-                        'إ', 'ا'
-                      ),
-                      'ئ', 'ا'
-                    ),
-                    'ة', 'ه'
-                  ),
-                  'ى', 'ي'
-                ),
-                '  ', ' '
-              )
-            ) LIKE ${like} OR 
-            residence LIKE ${like} OR 
-            center_info LIKE ${like} OR 
-            phone LIKE ${like} OR 
-            notes LIKE ${like}
+            LOWER(TRIM(full_name)) LIKE ${`%${q.toLowerCase().trim()}%`} OR 
+            LOWER(TRIM(residence)) LIKE ${`%${q.toLowerCase().trim()}%`} OR 
+            LOWER(TRIM(center_info)) LIKE ${`%${q.toLowerCase().trim()}%`} OR 
+            LOWER(TRIM(phone)) LIKE ${`%${q.toLowerCase().trim()}%`}
           )` : Prisma.empty}
           ${station ? Prisma.sql` AND station_number = ${station}` : Prisma.empty}
           ${showAll ? Prisma.empty : cursorSql}
@@ -283,6 +198,10 @@ export async function GET(request: NextRequest) {
         `;
       } else {
         // المسار الافتراضي عبر Prisma
+        // إذا تم تمرير اسم قائد كمعامل، فلنقم بفلترته أيضاً
+        if (leaderNameParam) {
+          where.leader_name = leaderNameParam;
+        }
         totalCount = await db.persons.count({ where });
         // fetch all fields to include `notes`
         personsPlusOne = await db.persons.findMany({
@@ -407,7 +326,7 @@ export async function POST(request: NextRequest) {
       // التحقق من عدم وجود فرد بنفس الاسم المطبع تحت نفس القائد
       const existingPersons = await db.persons.findMany({
         where: {
-          leader_name: normalizedLeaderName
+          leader_name: normalizedLeaderName || undefined
         },
         select: {
           id: true,

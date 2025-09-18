@@ -155,6 +155,52 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refreshUser();
   }, []);
 
+  // Global fetch interceptor: when any client fetch returns 401, clear session and redirect to /login.
+  // This avoids UI stuck on loading/errors when session expired.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const origFetch = window.fetch;
+
+    async function guardedFetch(input: RequestInfo | URL, init?: RequestInit) {
+      try {
+        const res = await origFetch(input, init);
+        if (res && (res.status === 401 || res.status === 403)) {
+          try {
+            // clear client-side cached auth state
+            clearAuthSession();
+          } catch (e) {
+            console.warn('Error clearing auth session after 401', e);
+          }
+          // Redirect to /login (use location to force full reload and clear app state)
+          if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+            window.location.href = '/login';
+          }
+        }
+        return res;
+      } catch (err) {
+        // network errors - just rethrow so callers can handle
+        throw err;
+      }
+    }
+
+    // Patch
+    try {
+      // @ts-ignore - allow assignment to window.fetch
+      window.fetch = guardedFetch;
+    } catch (e) {
+      console.warn('Failed to patch window.fetch for auth interception', e);
+    }
+
+    return () => {
+      try {
+        // @ts-ignore
+        window.fetch = origFetch;
+      } catch (e) {
+        // ignore
+      }
+    };
+  }, []);
+
   const value: AuthContextType = {
     user,
     loading,
