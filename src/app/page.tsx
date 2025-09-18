@@ -15,6 +15,11 @@ import { toast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 
+function PageWithHeader({ children }: { children: React.ReactNode }) {
+  // no-op wrapper: header is now in normal flow and doesn't require body padding
+  return <>{children}</>;
+}
+
 // نوع إحصائيات اللوحة
 type DashboardStats = {
   totalLeaders: number;
@@ -325,11 +330,15 @@ export default function HomePage() {
   }
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
+    <PageWithHeader>
       {/* العنوان الرئيسي */}
-      <div className="text-center">
-        <h1 className="text-2xl md:text-4xl font-bold text-foreground mb-2">لوحة التحكم</h1>
-        <p className="text-sm md:text-base text-muted-foreground">مراقبة وإدارة البيانات</p>
+      <div className="official-header mb-4 w-full">
+        <div className="container mx-auto flex items-center justify-center">
+          <img src="/logo-official.png" alt="شعار المكتب" className="official-logo" onError={(e)=>{(e.target as HTMLImageElement).src='/logo.svg';}} />
+          <div>
+            <h1 className="official-title text-2xl md:text-4xl text-foreground">مكتب النائب علي الحميداوي</h1>
+          </div>
+        </div>
       </div>
 
       {/* الإحصائيات */}
@@ -588,6 +597,6 @@ export default function HomePage() {
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </PageWithHeader>
   );
 }

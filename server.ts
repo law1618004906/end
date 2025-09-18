@@ -9,7 +9,10 @@ import 'dotenv/config';
 
 const dev = process.env.NODE_ENV !== 'production';
 const currentPort = Number(process.env.PORT) || 3000;
-const hostname = '0.0.0.0';
+// Bind host can be overridden with HOST env var. Default to 0.0.0.0 for external binding.
+const hostname = process.env.HOST || '0.0.0.0';
+// For user-facing URLs prefer a routable host (browsers cannot connect to 0.0.0.0).
+const displayHost = hostname === '0.0.0.0' ? 'localhost' : hostname;
 
 // Custom server with Socket.IO integration
 async function createCustomServer() {
@@ -76,8 +79,11 @@ async function createCustomServer() {
     // Start the server
     server.listen(currentPort, hostname, () => {
       if (process.env.NODE_ENV === 'development') {
-        console.log(`> Ready on http://${hostname}:${currentPort}`);
-        console.log(`> Socket.IO server running at ws://${hostname}:${currentPort}/api/socketio`);
+        console.log(`> Ready on http://${displayHost}:${currentPort}`);
+        console.log(`> Socket.IO server running at ws://${displayHost}:${currentPort}/api/socketio`);
+        if (displayHost !== hostname) {
+          console.log(`  (bound to ${hostname} but use http://${displayHost}:${currentPort} in your browser)`);
+        }
       }
     });
 

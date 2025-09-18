@@ -49,6 +49,7 @@ az account show >/dev/null 2>&1 || az login >/dev/null
 
 # 2) بناء الصورة
 echo "🏗️  بناء الصورة المحلية..."
+# Allow BUILD_ARGS to include --build-arg DATABASE_URL=... when needed
 docker build -f ${DOCKERFILE} -t ${IMG_LOCAL} ${BUILD_ARGS:-} .
 
 # 3) وسم للصعود

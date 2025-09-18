@@ -3,7 +3,7 @@ import path from 'path';
 import { format } from 'date-fns';
 
 // Azure Application Insights للخادم
-let appInsights: any = null;
+const appInsights: any = null;
 // ملاحظة: لتفادي أخطاء الحِزم أثناء التطوير، نفعل التهيئة فقط في الإنتاج
 // ونستخدم import ديناميكي عبر eval لمنع التتبّع الساكن للموديولات الاختيارية.
 /*

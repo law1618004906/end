@@ -84,7 +84,7 @@ export default function ReportsPage() {
       for (const l of filtered) {
         const leaderName = (l.full_name || '').trim()
         const ws = workbook.addWorksheet(sanitizeSheetName(leaderName || 'القائد'))
-        const people = await loadLeaderMembers(leaderName)
+        const people = await loadLeaderMembers(l.id)
 
         // Export sheet will contain only importer-friendly header and rows
 
@@ -193,14 +193,15 @@ export default function ReportsPage() {
     return leaders.filter(l => (l.full_name || '').includes(query))
   }, [leaders, q])
 
-  async function loadLeaderMembers(leaderName: string) {
-    if (members[leaderName]) return members[leaderName]
+  async function loadLeaderMembers(leaderId: number) {
+    const key = String(leaderId);
+    if (members[key]) return members[key]
     const acc: Individual[] = []
     let cursor: string | undefined = undefined
     let guard = 0
     while (guard < 50) {
       const sp = new URLSearchParams()
-      sp.set('leader_name', leaderName)
+      sp.set('leader_id', String(leaderId))
       sp.set('pageSize', '200')
       sp.set('sortBy', 'id')
       sp.set('sortDir', 'desc')
@@ -221,14 +222,14 @@ export default function ReportsPage() {
       cursor = String(nextCursor)
       guard++
     }
-    setMembers(prev => ({ ...prev, [leaderName]: acc }))
+    setMembers(prev => ({ ...prev, [key]: acc }))
     return acc
   }
 
   async function printLeader(l: Leader) {
     setIsFetching(true)
     try {
-      await loadLeaderMembers((l.full_name || '').trim())
+      await loadLeaderMembers(l.id)
       setPrintLeaderId(l.id)
       // give the browser a tick to render
       setTimeout(() => {
@@ -258,7 +259,7 @@ export default function ReportsPage() {
     setIsFetching(true)
     try {
       const leaderName = (l.full_name || '').trim()
-      const people = await loadLeaderMembers(leaderName)
+      const people = await loadLeaderMembers(l.id)
 
       const Excel = await import('exceljs')
       const workbook = new Excel.Workbook()
@@ -431,14 +432,14 @@ export default function ReportsPage() {
               <CardDescription>
                 {(() => {
                   const leaderName = (l.full_name || '').trim();
-                  const actualCount = members[leaderName]?.length ?? l._count?.individuals ?? null;
+                  const actualCount = members[String(l.id)]?.length ?? l._count?.individuals ?? null;
                   return (
                     <div className="flex items-center gap-2">
                       <span>إجمالي الأفراد: {actualCount !== null ? actualCount.toLocaleString('ar-EG') : '—'}</span>
                       <Button size="sm" variant="ghost" onClick={async () => {
                         try {
                           setIsFetching(true);
-                          await loadLeaderMembers(leaderName);
+                          await loadLeaderMembers(l.id);
                         } catch (err) {
                           console.error(err);
                         } finally {

@@ -1,2 +1,0 @@
-Stored hash: $2b$12$GnWOtJTwwd0C6XyzkwNYJeFqWjsT6txr8BtmGkK0e.Y88ZIw1jLNW
-bcrypt.compare result for 123456 => true

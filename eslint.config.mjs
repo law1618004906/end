@@ -31,8 +31,8 @@ const eslintConfig = [
       "@next/next/no-html-link-for-pages": "off",
       
       // 一般JavaScript规则
-      "prefer-const": "off",  // 关闭prefer-const规则
-      "no-unused-vars": "off",
+      "prefer-const": "error",  // إعادة تفعيل prefer-const
+      "no-unused-vars": "warn",  // تحذير للمتغيرات غير المستخدمة
       "no-console": "off",
       "no-debugger": "off",
       "no-empty": "off",

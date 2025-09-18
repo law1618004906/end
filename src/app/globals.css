@@ -167,6 +167,88 @@
   }
 }
 
+/* Official title style for the main dashboard header */
+.official-title {
+  font-family: 'Cairo', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+  font-weight: 800;
+  font-size: 1.6rem; /* slightly larger */
+  line-height: 1.05;
+  text-align: center;
+  margin: 0;
+  color: #d4af37; /* gold */
+  -webkit-text-stroke: 1px #ffd700; /* yellow stroke */
+  text-shadow: 0 0 8px rgba(255,215,0,0.35), 0 1px 0 rgba(255,255,255,0.25);
+}
+
+/* default header height variable; will be updated dynamically by page when possible */
+:root {
+  --official-header-height: 72px;
+  --official-header-top: 4px; /* set to 0 to stick to the very top */
+}
+
+/* when a page enables the official header, apply top padding to avoid spacer elements */
+.has-official-header {
+  padding-top: 0; /* no body padding when header is in-flow */
+}
+
+/* main official header: keep it in normal document flow so it scrolls with content */
+.official-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  position: static;
+  height: auto;
+  padding: 0.5rem 12px;
+  background: transparent;
+}
+
+/* remove floating gradient/after so it doesn't overlap content */
+.official-header::after {
+  display: none;
+}
+
+.official-logo {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+  margin-inline-end: 12px;
+  z-index: 1300;
+}
+
+/* ensure header images remain visible and not dimmed */
+.official-header img.official-logo {
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+/* default header height variable; will be updated dynamically by page when possible */
+:root {
+  --official-header-height: 72px;
+  --official-header-top: 4px; /* set to 0 to stick to the very top */
+}
+/* when a page enables the official header, apply top padding to avoid spacer elements */
+.has-official-header {
+  padding-top: 0; /* header stays in-flow; no body padding needed */
+}
+
+/* main official header: keep it in normal document flow so it scrolls naturally */
+.official-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  position: static;
+  height: auto;
+  padding: 0.5rem 12px;
+  background: transparent;
+  z-index: auto;
+  box-shadow: none;
+}
+
+/* no ::after shadow to avoid overlapping content */
+.official-header::after { display: none; }
 /* Light-mode preference: slightly lighter overlay */
 @media (prefers-color-scheme: light) {
   :root {

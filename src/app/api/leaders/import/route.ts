@@ -308,11 +308,11 @@ export async function POST(request: NextRequest) {
             const rowData = row as any;
             // استخراج البيانات من الصفوف
             let fullName = '';
-            let residence = rowData['residence'] || rowData['السكن'] || null;
+            const residence = rowData['residence'] || rowData['السكن'] || null;
             let phone = rowData['phone'] || rowData['الهاتف'] || null;
             let workplace = rowData['workplace'] || rowData['مكان العمل'] || null;
             let centerInfo = rowData['center_info'] || rowData['معلومات المركز'] || null;
-            let stationNumber = rowData['station_number'] || rowData['رقم المحطة'] || null;
+            const stationNumber = rowData['station_number'] || rowData['رقم المحطة'] || null;
             let votesCount = parseInt(rowData['votes_count'] || rowData['عدد الأصوات'] || '0', 10) || 0;
 
             // importer-style columns: عمود1..عمود7 or __EMPTY

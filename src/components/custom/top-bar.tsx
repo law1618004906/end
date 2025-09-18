@@ -26,9 +26,6 @@ export default function TopBar() {
     }
     await logout()
   }
-
-  if (!user) return null;
-
   React.useEffect(() => {
     function onDocClick(e: MouseEvent) {
       if (!(e.target instanceof Node)) return;
@@ -89,8 +86,10 @@ export default function TopBar() {
     }
   }, [profileOpen]);
 
+  if (!user) return null;
+
   return (
-    <div className="relative flex items-center justify-between p-4 bg-card/60 border-border shadow-sm border-b">
+    <div className="relative flex items-center justify-between p-2 bg-card/60 border-border shadow-sm border-b">
       <div className="flex items-center gap-3">
         {isMobile && (
           <div className="mr-2">

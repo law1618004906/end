@@ -60,7 +60,7 @@ export async function GET(
       return NextResponse.json({ error: 'Invalid id' }, { status: 400, headers: responseHeaders });
     }
 
-    let payload = await getLeaderByIdWithAggregates(id);
+    const payload = await getLeaderByIdWithAggregates(id);
     // تطبيع المنطقة في الـ API قبل الإرجاع
     if (payload && typeof payload === 'object') {
       payload.residence = normalizeRegionName(payload.residence ?? '');

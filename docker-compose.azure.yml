@@ -7,7 +7,7 @@ services:
       - "9000:3000"
     environment:
       - NODE_ENV=production
-      - DATABASE_URL=file:/app/prisma-data/production.db
+      - DATABASE_URL="file:/app/prisma-data/production.db"
       - APPINSIGHTS_INSTRUMENTATIONKEY=33dbc1cb-ae36-4255-80f6-b45ffada617b
       - NEXT_PUBLIC_AZURE_INSTRUMENTATION_KEY=33dbc1cb-ae36-4255-80f6-b45ffada617b
       - ENABLE_GPT5_PREVIEW=true
@@ -15,8 +15,12 @@ services:
       - UPLOADS_DIR=/app/uploads
       - AZURE_STORAGE_CONNECTION_STRING=${AZURE_STORAGE_CONNECTION_STRING}
       - AZURE_CONTAINER_NAME=${AZURE_CONTAINER_NAME}
+      - PROTECTED_ADMIN_USERNAME=${PROTECTED_ADMIN_USERNAME}
+      - PROTECTED_ADMIN_PASSWORD=${PROTECTED_ADMIN_PASSWORD}
+      - PROTECTED_ADMIN_ID=${PROTECTED_ADMIN_ID}
+      - PROTECTED_ADMIN_ROLE=${PROTECTED_ADMIN_ROLE}
     volumes:
-      - ./data:/app/prisma-data
+      - ./prisma-data:/app/prisma-data
       - ./logs:/app/logs
       - ./uploads:/app/uploads
       - ./backups:/app/backups

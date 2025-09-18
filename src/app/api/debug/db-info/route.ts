@@ -17,9 +17,9 @@ export async function GET(request: NextRequest) {
   let notifTable: any = null;
     if (exists) {
       try {
-        // use require to avoid TS type mismatch with import()
-        // eslint-disable-next-line @typescript-eslint/no-var-requires
-        const sqlite3 = require('sqlite3').verbose();
+        // dynamically import sqlite3 to satisfy ESM/TS rules
+        const sqlite3Module = await import('sqlite3');
+        const sqlite3: any = sqlite3Module && sqlite3Module.verbose ? sqlite3Module.verbose() : sqlite3Module;
         const db = new sqlite3.Database(resolved);
         notifTable = await new Promise<any>((resolve) => {
           db.get("SELECT name FROM sqlite_master WHERE type='table' AND name='Notification'", (err: any, row: any) => {

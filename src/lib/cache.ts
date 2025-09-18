@@ -53,7 +53,7 @@ setInterval(() => {
 }, 5 * 60 * 1000);
 
 // دالة مساعدة للطلبات المخزنة مؤقتًا مع حماية من الطلبات المتكررة
-let pendingRequests: Record<string, Promise<any>> = {};
+const pendingRequests: Record<string, Promise<any>> = {};
 
 export async function cachedFetch<T>(
   url: string, 

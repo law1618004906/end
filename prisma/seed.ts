@@ -8,6 +8,21 @@ async function seed() {
     console.log('Seeding (simplified) ...');
   }
 
+  // إنشاء الأدوار الأساسية
+  const roles = ['الجذر', 'مدير', 'مشرف', 'مستخدم'];
+  for (const roleName of roles) {
+    const existingRole = await db.role.findUnique({ where: { name: roleName } });
+    if (!existingRole) {
+      await db.role.create({
+        data: {
+          name: roleName,
+          description: `دور ${roleName}`,
+        }
+      });
+      console.log(`✅ Role created: ${roleName}`);
+    }
+  }
+
   // إنشاء مستخدم admin افتراضي إن لم يوجد (باستخدام username فقط)
   const adminUsers = [
     { username: 'admin', password: process.env.DEFAULT_ADMIN_PASSWORD || 'CHANGE_THIS_DEFAULT_PASSWORD', name: 'مدير النظام' },

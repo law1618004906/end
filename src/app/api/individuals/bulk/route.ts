@@ -264,7 +264,7 @@ export async function POST(request: NextRequest) {
       }
 
       // تنفيذ التحديث
-      let updatedIds: number[] = [];
+      const updatedIds: number[] = [];
       if (toUpdate.length) {
         for (const u of toUpdate) {
           try {

@@ -2,7 +2,28 @@
 set -e
 
 echo "[entrypoint] Starting container in $NODE_ENV mode on port ${PORT:-3000}"
-echo "[entrypoint] DATABASE_URL=${DATABASE_URL}"
+
+# Prefer App Service persisted DB if present (mounted at /home/site/wwwroot)
+APP_SERVICE_DB="/home/site/wwwroot/prisma-data/production.db"
+if [ -f "$APP_SERVICE_DB" ]; then
+  export DATABASE_URL="file:$APP_SERVICE_DB"
+  echo "[entrypoint] Found App Service DB at $APP_SERVICE_DB. Using DATABASE_URL=$DATABASE_URL"
+  # Ensure in-container prisma-data path exists and point it to the persisted file
+  mkdir -p /app/prisma-data
+  if [ -e /app/prisma-data/production.db ]; then
+    rm -f /app/prisma-data/production.db || true
+  fi
+  ln -sf "$APP_SERVICE_DB" /app/prisma-data/production.db || true
+  chmod 644 "$APP_SERVICE_DB" || true
+else
+  # Ensure DATABASE_URL is set to the in-container path if not provided
+  if [ -z "${DATABASE_URL:-}" ]; then
+    export DATABASE_URL="file:/app/prisma-data/production.db"
+    echo "[entrypoint] DATABASE_URL was empty, defaulting to $DATABASE_URL"
+  else
+    echo "[entrypoint] DATABASE_URL=${DATABASE_URL}"
+  fi
+fi
 
 # Ensure Prisma client is generated (in case)
 if [ -f "/app/node_modules/.bin/prisma" ]; then
@@ -26,6 +47,10 @@ UPLOADS_DIR=${UPLOADS_DIR:-/app/uploads}
 echo "[entrypoint] Ensuring uploads dir exists: $UPLOADS_DIR"
 mkdir -p "$UPLOADS_DIR"
 chmod 755 "$UPLOADS_DIR" || true
+
+# Ensure prisma-data exists and is writable
+mkdir -p /app/prisma-data
+chmod 755 /app/prisma-data || true
 
 # Start the production server
 echo "[entrypoint] Starting server..."

@@ -32,8 +32,15 @@ export async function GET() {
   const payload: any[] = [];
     for (const l of leaders) {
       const key = (l.full_name || '').trim();
-      const agg = await db.get(`SELECT COUNT(*) as cnt, COALESCE(SUM(votes_count),0) as sum_votes FROM persons WHERE TRIM(leader_name) = TRIM(?)`, key);
-  const preview = await db.all(`SELECT id, leader_name, full_name, notes, residence, phone, workplace, center_info, station_number, votes_count FROM persons WHERE TRIM(leader_name) = TRIM(?) ORDER BY id DESC LIMIT 5`, key);
+      // Prefer counting by leader_id when available, fall back to textual leader_name match.
+      const agg = await db.get(
+        `SELECT COUNT(*) as cnt, COALESCE(SUM(votes_count),0) as sum_votes FROM persons WHERE leader_id = ? OR TRIM(leader_name) = TRIM(?)`,
+        [Number(l.id), key]
+      );
+      const preview = await db.all(
+        `SELECT id, leader_name, full_name, notes, residence, phone, workplace, center_info, station_number, votes_count FROM persons WHERE leader_id = ? OR TRIM(leader_name) = TRIM(?) ORDER BY id DESC LIMIT 5`,
+        [Number(l.id), key]
+      );
       payload.push({
         id: Number(l.id),
         full_name: l.full_name,

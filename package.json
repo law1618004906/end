@@ -2,19 +2,22 @@
   "name": "nextjs_tailwind_shadcn_ts",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "scripts": {
     "dev": "nodemon --exec \"npx tsx server.ts\" --watch server.ts --ext ts,js",
     "dev-next": "next dev",
-  "build": "DATABASE_URL=file:./prisma-data/production.db next build",
+    "build": "DATABASE_URL=file:./prisma-data/production.db next build",
     "start": "NODE_ENV=production node server.prod.cjs",
     "lint": "next lint",
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:reset": "prisma migrate reset",
-    "normalize-data": "tsx scripts/normalizeData.ts"
-    ,"cleanup:notifications": "tsx scripts/cleanup-notifications.ts"
-    ,"mark-notifs-read": "node scripts/mark-notifs-read.js"
+    "normalize-data": "tsx scripts/normalizeData.ts",
+    "cleanup:notifications": "tsx scripts/cleanup-notifications.ts",
+    "mark-notifs-read": "node scripts/mark-notifs-read.js"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

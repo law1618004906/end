@@ -14,9 +14,10 @@ const mimeMap: Record<string, string> = {
   '.txt': 'text/plain; charset=utf-8'
 };
 
-export async function GET(_req: Request, ctx: { params?: { path?: string[] } }) {
+export async function GET(_req: Request, ctx: { params: Promise<{ path?: string[] }> }) {
   try {
-    const parts = ctx?.params?.path || [];
+    const params = await ctx.params;
+    const parts = params?.path || [];
     if (!parts || parts.length === 0) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
     const uploadsDir = process.env.UPLOADS_DIR || path.join(process.cwd(), 'uploads');

@@ -260,7 +260,7 @@ export default function LeaderPage() {
       const parts = working.split(splitSep).map(s => s.trim()).filter(Boolean);
 
       // allocate parts: prefer name first, then residence, then workplace/center
-      let nameParts: string[] = [];
+      const nameParts: string[] = [];
       for (const partRaw of parts) {
         const part = partRaw.trim();
         const lower = part.toLowerCase();
@@ -343,10 +343,10 @@ export default function LeaderPage() {
   return (
     <div className="max-w-7xl mx-auto py-8 px-6" dir="rtl">
       <div className="space-y-8">
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="text-3xl font-bold">تفاصيل القائد: {leader.full_name}</h1>
-          <div>
-            <Button onClick={handleDeleteAllIndividualsForLeader} variant="destructive" disabled={individualsCount === 0 || loading} className="px-4 py-2">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-3">
+          <h1 className="text-3xl font-bold break-words">تفاصيل القائد: {leader.full_name}</h1>
+          <div className="w-full sm:w-auto flex sm:justify-end">
+            <Button onClick={handleDeleteAllIndividualsForLeader} variant="destructive" disabled={individualsCount === 0 || loading} className="w-full sm:w-auto px-4 py-2">
               <Trash2 className="w-4 h-4 ml-2" />
               حذف كل الأفراد
             </Button>
@@ -381,9 +381,8 @@ export default function LeaderPage() {
                   </>
                 )}
               </div>
-
-              <div className="flex flex-col flex-1">
-                <div className="relative pt-6">
+                  <div className="flex flex-col flex-1">
+                    <div className="relative pt-6">
                   <h2 className="absolute -top-6 left-1/2 transform -translate-x-1/2 text-xl font-semibold">معلومات القائد</h2>
                   <Card className="rounded-2xl overflow-hidden shadow h-28 md:h-40">
                   <div className="flex items-stretch h-full">
@@ -424,13 +423,17 @@ export default function LeaderPage() {
                   </Card>
                 </div>
 
-                <div className="mt-3 flex items-center gap-3 justify-center md:justify-start">
-                  <span className="inline-block bg-primary/20 text-primary-foreground text-sm font-semibold px-3 py-1 rounded-md">{leader.votes_count || 0} أصوات</span>
-                  <span className="inline-block bg-muted/20 text-muted-foreground text-sm font-semibold px-3 py-1 rounded-md">{individualsCount} أفراد</span>
-                  <Button variant="outline" size="sm" onClick={() => detailRef.current?.openEditLeader?.()}>تعديل القائد</Button>
-                  <Button className="bg-red-600 text-white" size="sm" onClick={() => detailRef.current?.openAddPerson?.(leader.id)}>إضافة فرد</Button>
-                  <Button variant="ghost" size="sm" onClick={() => { if (detailRef.current?.openAddPerson) return detailRef.current.openAddPerson(leader.id); window.location.href = `/leaders?addPerson=${leader.id}`; }}>استيراد Excel</Button>
-                  <Button variant="ghost" size="sm" onClick={() => exportIndividuals()}>تصدير الأفراد</Button>
+                <div className="mt-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 justify-center sm:justify-start">
+                  <div className="flex gap-2 items-center sm:items-stretch">
+                    <span className="inline-block bg-primary/20 text-primary-foreground text-sm font-semibold px-3 py-1 rounded-md">{leader.votes_count || 0} أصوات</span>
+                    <span className="inline-block bg-muted/20 text-muted-foreground text-sm font-semibold px-3 py-1 rounded-md">{individualsCount} أفراد</span>
+                  </div>
+                  <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+                    <Button variant="outline" size="sm" onClick={() => detailRef.current?.openEditLeader?.()} className="w-full sm:w-auto">تعديل القائد</Button>
+                    <Button className="bg-red-600 text-white w-full sm:w-auto" size="sm" onClick={() => detailRef.current?.openAddPerson?.(leader.id)}>إضافة فرد</Button>
+                    <Button variant="ghost" size="sm" onClick={() => { if (detailRef.current?.openAddPerson) return detailRef.current.openAddPerson(leader.id); window.location.href = `/leaders?addPerson=${leader.id}`; }} className="w-full sm:w-auto">استيراد Excel</Button>
+                    <Button variant="ghost" size="sm" onClick={() => exportIndividuals()} className="w-full sm:w-auto">تصدير الأفراد</Button>
+                  </div>
                 </div>
               </div>
             </div>

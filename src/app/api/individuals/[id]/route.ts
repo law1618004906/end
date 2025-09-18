@@ -61,7 +61,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
       const votes = Number.isFinite(Number(votes_count)) ? Number(votes_count) : 0;
       
       // تطبيع اسم القائد إذا تم توفيره
-      const normalizedLeaderName = leader_name ? leader_name.trim() : null;
+      const normalizedLeaderName = leader_name.trim();
       
       // تطبيع اسم الفرد للفحص
       const normalizedFullName = normalizeArabicName(full_name.trim());
@@ -69,7 +69,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
       // التحقق من عدم وجود فرد آخر بنفس الاسم المطبع تحت نفس القائد (باستثناء الفرد المُحدَث)
       const existingPersons = await db.persons.findMany({
         where: {
-          leader_name: normalizedLeaderName,
+          leader_name: normalizedLeaderName || undefined,
           id: { not: id } // استثناء الفرد المُحدَث
         },
         select: {

@@ -1173,7 +1173,7 @@ export default function IndividualsPage() {
     let workplace = clean(getValue('workplace'));
     let center_info = clean(getValue('center_info'));
     let station_number = clean(getValue('station_number'));
-    let votes_count_raw = getValue('votes_count');
+    const votes_count_raw = getValue('votes_count');
     let votes_count = '';
     if (votes_count_raw !== undefined && votes_count_raw !== null && votes_count_raw !== '') {
       const num = parseInt(String(votes_count_raw).replace(/\D/g, '') || '0', 10);
@@ -1815,12 +1815,12 @@ export default function IndividualsPage() {
                     {visibleRows.map((row, idx) => {
                       const rowSelected = selectedIds.includes(row.id);
                       return (
-                        <div key={row.id} className="border rounded-lg p-3 bg-card/40">
-                          <div className="flex items-start justify-between mb-2">
-                            <div className="flex items-center gap-2">
-                              <input 
-                                type="checkbox" 
-                                checked={rowSelected} 
+                        <div key={row.id} className="border rounded-lg p-3 bg-card/40 hover:bg-card/60 transition-colors">
+                          <div className="flex items-start justify-between mb-2 gap-2">
+                            <div className="flex items-start gap-3 min-w-0">
+                              <input
+                                type="checkbox"
+                                checked={rowSelected}
                                 onChange={() => {
                                   if (rowSelected) {
                                     setSelectedIds(prev => prev.filter(id => id !== row.id));
@@ -1828,11 +1828,20 @@ export default function IndividualsPage() {
                                     setSelectedIds(prev => [...prev, row.id]);
                                   }
                                 }}
-                                className="accent-primary"
+                                className="accent-primary mt-1 flex-shrink-0"
                               />
-                              <span className="text-xs text-muted-foreground">#{row.id}</span>
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <div className="text-sm font-semibold truncate min-w-0">{row.full_name}</div>
+                                  <Badge variant="secondary" className="text-xs">{row.votes_count}</Badge>
+                                </div>
+                                <div className="text-xs text-muted-foreground truncate">القائد: {row.leader_name}</div>
+                                <div className="mt-1 text-xs text-muted-foreground truncate">
+                                  {row.center_info ? row.center_info : (row.workplace ? row.workplace : (row.station_number ? `محطة: ${row.station_number}` : ''))}
+                                </div>
+                              </div>
                             </div>
-                            <div className="flex items-center gap-1">
+                            <div className="flex items-center gap-1 flex-shrink-0">
                               <Button size="sm" variant="ghost" onClick={() => {setEditingPerson(row); setIsEditOpen(true);}}>
                                 <span className="sr-only">تعديل</span>
                                 ✏️
@@ -1852,28 +1861,15 @@ export default function IndividualsPage() {
                               </Button>
                             </div>
                           </div>
-                          <div className="space-y-2">
-                            <div>
-                              <div className="text-sm font-medium">{row.full_name}</div>
-                              <div className="text-xs text-muted-foreground">القائد: {row.leader_name}</div>
+                          {(row.phone || row.residence) && (
+                            <div className="grid grid-cols-1 gap-1 text-xs mb-1">
+                              {row.phone && <div>📞 {row.phone}</div>}
+                              {row.residence && <div>🏠 {row.residence}</div>}
                             </div>
-                            {(row.phone || row.residence) && (
-                              <div className="grid grid-cols-1 gap-1 text-xs">
-                                {row.phone && <div>📞 {row.phone}</div>}
-                                {row.residence && <div>🏠 {row.residence}</div>}
-                              </div>
-                            )}
-                            {(row.workplace || row.center_info || row.station_number) && (
-                              <div className="grid grid-cols-1 gap-1 text-xs text-muted-foreground">
-                                {row.workplace && <div>🏢 {row.workplace}</div>}
-                                {row.center_info && <div>🏛️ {row.center_info}</div>}
-                                {row.station_number && <div>📍 محطة: {row.station_number}</div>}
-                              </div>
-                            )}
-                            <div className="flex justify-between items-center pt-2 border-t">
-                              <span className="text-xs text-muted-foreground">الأصوات</span>
-                              <span className="font-medium">{row.votes_count}</span>
-                            </div>
+                          )}
+                          <div className="flex justify-between items-center pt-2 border-t">
+                            <span className="text-xs text-muted-foreground">أخرى</span>
+                            <span className="font-medium text-sm">{row.station_number || '-'}</span>
                           </div>
                         </div>
                       );

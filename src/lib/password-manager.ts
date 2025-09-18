@@ -14,7 +14,7 @@ import bcrypt from 'bcrypt';
 // إعدادات التشفير الآمنة
 const SALT_ROUNDS = 12; // مستوى تشفير عالي جداً
 const MIN_PASSWORD_LENGTH = 8; // الحد الأدنى 8 أحرف للأمان الأساسي
-const MAX_PASSWORD_LENGTH = 32; // الحد الأقصى 32 حرف للسماح بكلمات مرور أطول
+const MAX_PASSWORD_LENGTH = 64; // الحد الأقصى 64 حرف للسماح بكلمات مرور أطول
 
 /**
  * تشفير كلمة المرور بشكل آمن وتلقائي

@@ -4,8 +4,7 @@ import type { NextConfig } from "next";
 // في الإنتاج نتجنب 'unsafe-eval'.
 // نوسع المصادر في التطوير لدعم React Refresh (تستخدم sometimes blob: و eval) مع حصرها قدر الإمكان
 const isDev = process.env.NODE_ENV !== 'production';
-// مؤقتاً: إضافة 'unsafe-eval' دائماً لحين إتمام التطوير (يجب إزالته في الإنتاج لاحقاً)
-const devExtraScript = " 'unsafe-eval' blob:"; // كان مشروطاً، الآن دائم لتخطي الخطأ
+const devExtraScript = isDev ? " 'unsafe-eval' blob:" : "";
 // react-refresh/runtime يتم تحميله من نفس الأصل، لكن overlay قد يستخدم blob: URL.
 const cspBase = `default-src 'self'; script-src 'self' 'unsafe-inline'${devExtraScript}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: ws:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`;
 
